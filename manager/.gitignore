@@ -9,3 +9,7 @@ captures
 local.properties
 key.jks
 ai.aar
+
+# Generated recovery-flash scripts (produced by mergeScripts Gradle task)
+app/src/main/resources/META-INF/com/google/android/update-binary
+app/src/main/resources/META-INF/com/google/android/updater-script

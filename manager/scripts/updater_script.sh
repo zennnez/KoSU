@@ -1,0 +1,1 @@
+# KazeSU installer/uninstaller script

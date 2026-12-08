@@ -197,7 +197,23 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("release")) {
         it.packaging.resources.excludes.addAll(listOf(
-            "META-INF/**",
+            // Keep META-INF/com/google/android/{update-binary,updater-script} so the
+            // manager APK can be flashed via recovery / adb sideload (Magisk-style).
+            // Exclude other META-INF noise selectively instead of blanket META-INF/**.
+            "META-INF/*.version",
+            "META-INF/*.kotlin_module",
+            "META-INF/proguard/**",
+            "META-INF/services/**",
+            "META-INF/LICENSE*",
+            "META-INF/NOTICE*",
+            "META-INF/AL2.0",
+            "META-INF/LGPL2.1",
+            "META-INF/DEPENDENCIES",
+            "META-INF/INDEX.LIST",
+            "META-INF/versions/**",
+            "META-INF/androidx/**",
+            "META-INF/com/android/**",
+            "META-INF/MANIFEST.MF",
             "kotlin/**",
             "**.bin",
             // Strip protobuf source files bundled by the protobuf runtime jar
@@ -211,6 +227,22 @@ base {
     archivesName.set(
         "${managerName.replace(" ", "_")}_${managerVersionName}_${managerVersionCode}"
     )
+}
+
+// Package recovery-flashable / adb-sideload scripts into the APK (Magisk-style).
+// Recovery executes META-INF/com/google/android/update-binary from the zip (the APK).
+tasks.register<Copy>("mergeFlashableScripts") {
+    into("${project.projectDir}/src/main/resources/META-INF/com/google/android")
+    from(rootProject.file("scripts/update_binary.sh")) {
+        rename { "update-binary" }
+    }
+    from(rootProject.file("scripts/updater_script.sh")) {
+        rename { "updater-script" }
+    }
+}
+
+tasks.named("preBuild") {
+    dependsOn("mergeFlashableScripts")
 }
 
 dependencies {
