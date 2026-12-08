@@ -228,6 +228,45 @@ jobs:
           sh "$GITHUB_WORKSPACE/userspace/nomount/build-lkm.sh"
         echo "Size: $(du -h "/github/workspace/out/x86_64/${{ inputs.kmi }}_nomount.ko" | cut -f1)"
 
+    - name: Build susfs_guard_lkm.ko for x64
+      if: ${{ inputs.arch == 'x86_64' }}
+      run: |
+        set -e
+
+        echo "=== Building susfs_guard_lkm.ko for KMI: ${{ inputs.kmi }} (x86_64) ==="
+
+        KDIR="/opt/ddk/kdir-x64/${{ inputs.kmi }}"
+        if [ -z "$KDIR" ] || [ ! -f "$KDIR/Makefile" ]; then
+          echo "::error::KDIR is not a prepared kernel build tree"
+          exit 1
+        fi
+
+        SRC="$GITHUB_WORKSPACE/kernel/susfs"
+        VERSION=$(sed -n 's/^#define SUSFS_VERSION \"\(.*\)\"/\1/p' "$SRC/susfs.h")
+        COMMIT=$(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD 2>/dev/null || echo unknown)
+        BRANCH=$(git -C "$GITHUB_WORKSPACE" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
+
+        echo "susfs version: ${VERSION:-unknown}, commit: $COMMIT, branch: $BRANCH"
+        echo "Using KDIR: $KDIR"
+
+        cd "$SRC"
+        if [ "${{ inputs.kmi }}" = "android17-6.18" ]; then
+          make -k -C "$KDIR" M="$PWD" MO="$PWD" ARCH=x86_64 CC=clang LLVM=1 LLVM_IAS=1 modules -j"$(nproc)"
+        else
+          make -k -C "$KDIR" M="$PWD" src="$PWD" ARCH=x86_64 CC=clang LLVM=1 LLVM_IAS=1 modules -j"$(nproc)"
+        fi
+
+        if [ ! -f susfs_guard_lkm.ko ]; then
+          echo "::error::susfs_guard_lkm.ko was not produced"
+          exit 1
+        fi
+
+        OUT_DIR=/github/workspace/out/x86_64
+        mkdir -p "$OUT_DIR"
+        cp susfs_guard_lkm.ko "$OUT_DIR/${{ inputs.kmi }}_susfs_guard_lkm.ko"
+        echo "Built: $OUT_DIR/${{ inputs.kmi }}_susfs_guard_lkm.ko"
+        echo "Size: $(du -h "$OUT_DIR/${{ inputs.kmi }}_susfs_guard_lkm.ko" | cut -f1)"
+
     - name: Upload x64 kernelsu.ko artifact
       if: ${{ inputs.arch == 'x86_64' }}
       uses: actions/upload-artifact@v7
@@ -236,3 +275,4 @@ jobs:
         path: |
           /github/workspace/out/x86_64/${{ inputs.kmi }}_kernelsu.ko
           /github/workspace/out/x86_64/${{ inputs.kmi }}_nomount.ko
+          /github/workspace/out/x86_64/${{ inputs.kmi }}_susfs_guard_lkm.ko
