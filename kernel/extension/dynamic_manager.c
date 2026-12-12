@@ -108,7 +108,8 @@ bool ksu_manager_package_authorized(const char *package, uid_t uid)
     int index;
     bool found = false;
 
-    if (ksu_manager_appid != KSU_INVALID_APPID && ksu_manager_appid == uid % KSU_PER_USER_RANGE)
+    if (likely(ksu_is_manager_appid_valid()) &&
+        ksu_get_manager_appid() == uid % KSU_PER_USER_RANGE)
         return true;
     if (ksu_signature_manager_contains(uid))
         return true;
@@ -143,7 +144,7 @@ bool ksu_manager_uid_authorized(uid_t uid)
 {
     uid_t appid = uid % KSU_PER_USER_RANGE;
 
-    if (ksu_manager_appid != KSU_INVALID_APPID && ksu_manager_appid == appid)
+    if (likely(ksu_is_manager_appid_valid()) && ksu_get_manager_appid() == appid)
         return true;
     /*
      * Signature managers are authorized unconditionally: they matched the
