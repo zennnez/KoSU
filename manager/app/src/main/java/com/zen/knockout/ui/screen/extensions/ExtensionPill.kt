@@ -17,7 +17,7 @@ internal enum class ExtensionPill(@StringRes val labelRes: Int) {
 }
 
 internal fun pillFor(state: ExtensionState): ExtensionPill = when {
-    !state.supported && state.id == ExtensionId.SUSFS -> ExtensionPill.NotLoaded
+    !state.supported && state.id == ExtensionId.SuSFS.id -> ExtensionPill.NotLoaded
     !state.supported -> ExtensionPill.Unsupported
     state.forced -> ExtensionPill.Forced
     state.managed -> ExtensionPill.Managed
