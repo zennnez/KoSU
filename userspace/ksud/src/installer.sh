@@ -75,7 +75,7 @@ print_title() {
 }
 
 check_sepolicy() {
-    /data/adb/.dusk sepolicy check "$1"
+    /data/adb/.ko sepolicy check "$1"
     return $?
 }
 
@@ -270,7 +270,7 @@ check_managed_features() {
     [ -z "$feature" ] && continue
 
     # Check feature status using ksud
-    local status=$(/data/adb/.dusk feature check "$feature" 2>/dev/null)
+    local status=$(/data/adb/.ko feature check "$feature" 2>/dev/null)
 
     case "$status" in
       "unsupported")

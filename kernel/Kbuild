@@ -175,7 +175,7 @@ ccflags-y += -I$(KSU_KERNEL_DIR) -I$(KSU_KERNEL_DIR)/include
 
 # The compat/check makefiles log with $(REPO_NAME); define it before they are
 # included.  The full version block below uses := and overrides these.
-REPO_OWNER ?= KazeSU
+REPO_OWNER ?= zennnez
 REPO_NAME ?= KazeSU
 KSU_SRC ?= $(KSU_KERNEL_DIR)
 
@@ -249,9 +249,9 @@ obj-$(CONFIG_KSU) += kernelsu.o
 
 MDIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
-REPO_OWNER  := KazeSU
+REPO_OWNER  := zennnez
 REPO_NAME   := KazeSU
-REPO_BRANCH := main
+REPO_BRANCH := kosu
 
 VERSION_BASE    := 30000
 VERSION_OFFSET  := 996
@@ -288,9 +288,9 @@ ccflags-y += -DKSU_VERSION_FULL=\"$(KSU_VERSION_FULL)\"
 
 KSU_IS_PR_BUILD ?= 0
 ifeq ($(KSU_IS_PR_BUILD),0)
-KSU_PACKAGE_NAME ?= com.kazesu.manager
+KSU_PACKAGE_NAME ?= com.zen.knockout
 else
-KSU_PACKAGE_NAME ?= com.kazesu.manager.pr
+KSU_PACKAGE_NAME ?= com.zen.knockout.pr
 endif
 # KazeSU manager signing certificate. The manager APK is signed with the
 # OriginSU keystore, so the kernel has to pin that certificate; with the old

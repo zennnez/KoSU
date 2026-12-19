@@ -57,7 +57,7 @@ const MAX_EVIDENCE_CHARS: usize = 160;
 const PROTECTED_PATHS: [&str; 12] = [
     "/data/adb/pmods",
     "/data/adb/pmods_update",
-    "/data/adb/dusk",
+    "/data/adb/ko",
     "/data/adb/post-fs-data.d",
     "/data/adb/service.d",
     "/data/system",

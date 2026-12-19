@@ -162,9 +162,9 @@ static ssize_t ksu_rc_pos = 0;
 const size_t ksu_rc_len = sizeof(KERNEL_SU_RC) - 1;
 
 // Prefer /metadata/vold, else /metadata/watchdog, else /metadata.
-#define MODULE_RC_PATH_VOLD "/metadata/vold/dusk/modules.rc"
-#define MODULE_RC_PATH_WATCHDOG "/metadata/watchdog/dusk/modules.rc"
-#define MODULE_RC_PATH_DEFAULT "/metadata/dusk/modules.rc"
+#define MODULE_RC_PATH_VOLD "/metadata/vold/ko/modules.rc"
+#define MODULE_RC_PATH_WATCHDOG "/metadata/watchdog/ko/modules.rc"
+#define MODULE_RC_PATH_DEFAULT "/metadata/ko/modules.rc"
 static char *module_rc_buf;
 static size_t module_rc_len;
 static ssize_t module_rc_pos;

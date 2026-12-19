@@ -19,11 +19,11 @@ get_current_time() {{
     )
 }
 
-/// Bail out if `/data/adb/.dusk` is missing — every script depends on it.
+/// Bail out if `/data/adb/.ko` is missing — every script depends on it.
 pub fn binary_check() -> String {
     r#"# 检查ksud是否存在
-if [ ! -f "/data/adb/.dusk" ]; then
-    echo "$(get_current_time): ksud未找到: /data/adb/.dusk" >> "$LOG_FILE"
+if [ ! -f "/data/adb/.ko" ]; then
+    echo "$(get_current_time): ksud未找到: /data/adb/.ko" >> "$LOG_FILE"
     exit 1
 fi
 "#

@@ -8,7 +8,7 @@
 /// Helper-function definitions, prefixed once before any property tweaks.
 pub fn hide_bl_section() -> String {
     r#"# 隐藏BL 来自 Shamiko 脚本
-RESETPROP_BIN="/data/adb/dusk/bin/resetprop"
+RESETPROP_BIN="/data/adb/ko/bin/resetprop"
 
 check_reset_prop() {
     local NAME=$1

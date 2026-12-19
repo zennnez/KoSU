@@ -7,7 +7,7 @@
  * Real permission checks are untouched: is_manager() still returns true, so
  * the manager (or root) can always switch the mode back off.
  *
- * The state is persisted in /data/adb/dusk/stealth as a single '0'/'1' byte and
+ * The state is persisted in /data/adb/ko/stealth as a single '0'/'1' byte and
  * reloaded on POST_FS_DATA, so it survives an app reinstall.
  */
 #include <linux/cred.h>
@@ -25,7 +25,7 @@
 
 #ifdef CONFIG_KSU_STEALTH
 
-#define KSU_STEALTH_PATH "/data/adb/dusk/stealth"
+#define KSU_STEALTH_PATH "/data/adb/ko/stealth"
 
 static bool ksu_stealth_enabled;
 static bool ksu_stealth_loaded;

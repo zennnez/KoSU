@@ -13,7 +13,7 @@ use crate::extension_id::ExtensionId;
 use crate::ksu_uapi;
 use crate::ksucalls::{dynamic_manager_io, get_extension};
 
-const DYNAMIC_MANAGER_FILE: &str = "/data/adb/dusk/.dynamic_managers";
+const DYNAMIC_MANAGER_FILE: &str = "/data/adb/ko/.dynamic_managers";
 const DYNAMIC_MANAGER_MAGIC: u32 = 0x4d53_4b44;
 const DYNAMIC_MANAGER_VERSION: u32 = 1;
 /// Mirrors DYNAMIC_MANAGER_MAX_CERT_SIZE in kernel/extension/dynamic_manager.c.

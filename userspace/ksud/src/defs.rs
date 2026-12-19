@@ -11,7 +11,7 @@ mod android {
     pub const BOOTLOG_TIMEOUT: &str = "30s";
 
     pub const ADB_DIR: &str = "/data/adb/";
-    pub const WORKING_DIR: &str = concatcp!(ADB_DIR, "dusk/");
+    pub const WORKING_DIR: &str = concatcp!(ADB_DIR, "ko/");
     pub const BINARY_DIR: &str = concatcp!(WORKING_DIR, "t2v9q/");
     pub const LIBRARY_DIR: &str = concatcp!(WORKING_DIR, "lib/");
     pub const LOG_DIR: &str = concatcp!(WORKING_DIR, "log/");
@@ -22,10 +22,10 @@ mod android {
     pub const PROFILE_TEMPLATE_DIR: &str = concatcp!(PROFILE_DIR, "templates/");
 
     pub const KSURC_PATH: &str = concatcp!(WORKING_DIR, ".ksurc");
-    pub const DAEMON_PATH: &str = concatcp!(ADB_DIR, ".dusk");
-    pub const LIBADB_PATH: &str = concatcp!(LIBRARY_DIR, "libnimbusadb.so");
+    pub const DAEMON_PATH: &str = concatcp!(ADB_DIR, ".ko");
+    pub const LIBADB_PATH: &str = concatcp!(LIBRARY_DIR, "libknockoutadb.so");
 
-    pub const DAEMON_LINK_PATH: &str = concatcp!(BINARY_DIR, "duskd");
+    pub const DAEMON_LINK_PATH: &str = concatcp!(BINARY_DIR, "kod");
 
     pub const MODULE_DIR: &str = concatcp!(ADB_DIR, "pmods/");
     pub const MODULE_UPDATE_DIR: &str = concatcp!(ADB_DIR, "pmods_update/");
@@ -35,9 +35,9 @@ mod android {
 
     // Preferred first: /metadata/vold (root:root 0700) hides best and does not
     // bump /metadata's nlink; else /metadata/watchdog (like Magisk); else /metadata.
-    pub const PREINIT_DIR_VOLD: &str = "/metadata/vold/dusk/";
-    pub const PREINIT_DIR_WATCHDOG: &str = "/metadata/watchdog/dusk/";
-    pub const PREINIT_DIR_DEFAULT: &str = "/metadata/dusk/";
+    pub const PREINIT_DIR_VOLD: &str = "/metadata/vold/ko/";
+    pub const PREINIT_DIR_WATCHDOG: &str = "/metadata/watchdog/ko/";
+    pub const PREINIT_DIR_DEFAULT: &str = "/metadata/ko/";
     pub const METADATA_FILE_CON: &str = "u:object_r:metadata_file:s0";
     pub const VOLD_METADATA_FILE_CON: &str = "u:object_r:vold_metadata_file:s0";
     pub const MODULES_RC_FILE: &str = "modules.rc";
@@ -94,7 +94,7 @@ mod android {
     pub const NOMOUNT_LOAD_LOCK: &str = concatcp!(WORKING_DIR, "nomount_load.lock");
 
     pub const KSU_BACKUP_DIR: &str = WORKING_DIR;
-    pub const KSU_BACKUP_FILE_PREFIX: &str = "dusk_backup_";
+    pub const KSU_BACKUP_FILE_PREFIX: &str = "ko_backup_";
     pub const BACKUP_FILENAME: &str = "stock_image.sha1";
     pub const KSU_TEMP_BACKUP_DIR_NAME: &str = "boot_backup";
 

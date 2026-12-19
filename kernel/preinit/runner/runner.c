@@ -22,13 +22,13 @@
 #define INIT_PATH "/system/bin/init"
 #endif
 #ifndef KSU_DIR_VOLD
-#define KSU_DIR_VOLD "/metadata/vold/dusk"
+#define KSU_DIR_VOLD "/metadata/vold/ko"
 #endif
 #ifndef KSU_DIR_WATCHDOG
-#define KSU_DIR_WATCHDOG "/metadata/watchdog/dusk"
+#define KSU_DIR_WATCHDOG "/metadata/watchdog/ko"
 #endif
 #ifndef KSU_DIR_DEFAULT
-#define KSU_DIR_DEFAULT "/metadata/dusk"
+#define KSU_DIR_DEFAULT "/metadata/ko"
 #endif
 #ifndef KMSG_PATH
 #define KMSG_PATH "/dev/kmsg"

@@ -70,7 +70,7 @@ struct perm_data {
 static DEFINE_HASHTABLE(allow_list, ALLOW_LIST_BITS);
 static u16 allow_list_count = 0;
 
-#define KERNEL_SU_ALLOWLIST "/data/adb/dusk/.allowlist"
+#define KERNEL_SU_ALLOWLIST "/data/adb/ko/.allowlist"
 
 void ksu_persistent_allow_list(void);
 

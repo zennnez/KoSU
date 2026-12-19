@@ -1,7 +1,7 @@
 //! Persistent SuSFS Manager configuration store.
 //!
 //! Stores key/value pairs in a binary file under
-//! `/data/adb/dusk/susfs_config` (magic-header + length-prefixed record
+//! `/data/adb/ko/susfs_config` (magic-header + length-prefixed record
 //! format). Higher-level accessors live in [`store`]; the
 //! "config → module installer" glue lives in [`module`].
 //!

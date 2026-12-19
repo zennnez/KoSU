@@ -235,7 +235,7 @@ pub fn install(libadb: Option<PathBuf>, data_path: Option<PathBuf>) -> Result<()
     let _ = std::fs::remove_file(defs::DAEMON_PATH);
     std::fs::copy(
         // We should use /proc/self/exe, DO NOT resolve the real path
-        // So that if someone execute /data/adb/.dusk install, ksud won't be removed unexpectedly
+        // So that if someone execute /data/adb/.ko install, ksud won't be removed unexpectedly
         "/proc/self/exe",
         defs::DAEMON_PATH,
     )?;

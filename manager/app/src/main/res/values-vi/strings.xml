@@ -423,7 +423,7 @@
     <string name="version_spoof_section_info">Thông tin tính tương thích và bản dựng</string>
     <string name="version_spoof_section_fields">Các phiên bản được báo cáo</string>
     <string name="version_spoof_section_recovery">Tùy chọn cảnh báo và phục hồi</string>
-    <string name="version_spoof_recovery">Khôi phục các phiên bản kernel: xóa /data/adb/dusk/.version_spoof_config với root, sau đó khởi động lại thiết bị.\n\nHiện lại các cảnh báo: xóa /data/adb/dusk/.version_spoof_warning_hidden với root, sau đó khởi động lại Trình quản lý hoặc khởi động lại. Việc xóa tệp này không đặt lại các thiết lập ghi đè phiên bản. Nếu Trình quản lý không thể mở được, hãy sử dụng môi trường root hoặc môi trường phục hồi khác khả dụng.</string>
+    <string name="version_spoof_recovery">Khôi phục các phiên bản kernel: xóa /data/adb/ko/.version_spoof_config với root, sau đó khởi động lại thiết bị.\n\nHiện lại các cảnh báo: xóa /data/adb/ko/.version_spoof_warning_hidden với root, sau đó khởi động lại Trình quản lý hoặc khởi động lại. Việc xóa tệp này không đặt lại các thiết lập ghi đè phiên bản. Nếu Trình quản lý không thể mở được, hãy sử dụng môi trường root hoặc môi trường phục hồi khác khả dụng.</string>
     <string name="temporary_root_active">Root Tạm thời đã bật</string>
     <string name="temporary_root_title">Root Tạm thời</string>
     <string name="temporary_root_minutes">%1$d phút</string>

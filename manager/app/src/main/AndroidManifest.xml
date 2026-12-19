@@ -27,7 +27,7 @@
         android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
         android:protectionLevel="signature" />
 
-    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur,com.acme.nimbus.ai" />
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur,com.zen.knockout.ai" />
 
     <!-- Android 11 package visibility: needed to resolve the vendor gallery's crop screen. -->
     <queries>
@@ -38,7 +38,7 @@
     </queries>
 
     <application
-        android:name=".NimbusApplication"
+        android:name=".KnockoutApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:directBootAware="true"
@@ -310,7 +310,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
             <intent-filter>
-                <action android:name="com.acme.nimbus.magica.LAUNCH" />
+                <action android:name="com.zen.knockout.magica.LAUNCH" />
             </intent-filter>
         </receiver>
     </application>

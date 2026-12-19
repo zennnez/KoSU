@@ -3,7 +3,7 @@
 //! While enabled the kernel stops reporting the manager flag through GET_INFO,
 //! so the manager UI renders as if root were not installed. The switch itself
 //! stays reachable to the manager and to root, and is persisted in
-//! `/data/adb/dusk/stealth`.
+//! `/data/adb/ko/stealth`.
 
 use anyhow::{bail, Result};
 

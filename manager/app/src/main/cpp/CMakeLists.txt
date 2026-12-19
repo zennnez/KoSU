@@ -5,22 +5,22 @@
 # Sets the minimum version of CMake required to build the native library.
 cmake_minimum_required(VERSION 3.18.1)
 
-project("nimbus")
+project("knockout")
 
 find_package(cxx REQUIRED CONFIG)
 link_libraries(cxx::cxx)
 
-add_library(nimbusjni
+add_library(knockoutjni
         SHARED
         jni.cc
         ksu.cc
         )
 
-target_include_directories(nimbusjni PRIVATE . ${CMAKE_CURRENT_SOURCE_DIR}/../../../../..)
+target_include_directories(knockoutjni PRIVATE . ${CMAKE_CURRENT_SOURCE_DIR}/../../../../..)
 
 find_library(log-lib log)
 
-target_link_libraries(nimbusjni ${log-lib})
+target_link_libraries(knockoutjni ${log-lib})
 
-add_library(nimbusadb SHARED adb.cc)
-target_link_libraries(nimbusadb ${log-lib})
+add_library(knockoutadb SHARED adb.cc)
+target_link_libraries(knockoutadb ${log-lib})

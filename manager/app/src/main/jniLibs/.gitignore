@@ -1,7 +1,7 @@
-libnimbusd.so
-libnimbusjni.so
-libnimbusadb.so
-libnimbuskpm.so
+libknockoutd.so
+libknockoutjni.so
+libknockoutadb.so
+libknockoutkpm.so
 libksud.so
 libkernelsu.so
 libadbroot.so

@@ -3,7 +3,7 @@
 #[allow(dead_code)]
 pub const MODULE_ID: &str = "susfs_manager";
 pub const MODULE_PATH: &str = "/data/adb/pmods/susfs_manager";
-pub const LOG_DIR: &str = "/data/adb/dusk/log";
+pub const LOG_DIR: &str = "/data/adb/ko/log";
 pub const DEFAULT_UNAME: &str = "default";
 pub const DEFAULT_BUILD_TIME: &str = "default";
 

@@ -144,7 +144,7 @@ config KSU_STEALTH
 	  KSU_GET_INFO_FLAG_MANAGER so the manager app looks "not installed".
 	  Real permission checks and the crowned manager are unchanged, so the
 	  manager (or root) can always toggle it back. State is persisted at
-	  /data/adb/dusk/stealth and reloaded on POST_FS_DATA.
+	  /data/adb/ko/stealth and reloaded on POST_FS_DATA.
 
 config KSU_KPROBES_HIDE
 	bool "KazeSU KPROBES hook hiding (experimental, default off)"

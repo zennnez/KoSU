@@ -25,8 +25,8 @@ val managerVersionCode = rootProject.extra["managerVersionCode"] as Int
 val managerVersionName = rootProject.extra["managerVersionName"] as String
 
 val isPrBuild = project.findProperty("IS_PR_BUILD")?.toString()?.toBoolean() ?: false
-val defaultManagerPackageName = if (isPrBuild) "com.acme.nimbus.pr" else "com.acme.nimbus"
-val defaultManagerName = if (isPrBuild) "Flowers PR" else "Flowers"
+val defaultManagerPackageName = if (isPrBuild) "com.zen.knockout.pr" else "com.zen.knockout"
+val defaultManagerName = if (isPrBuild) "KO PR" else "KO"
 val managerPackageName = project.findProperty("KSU_PACKAGE_NAME")?.toString() ?: defaultManagerPackageName
 val managerName = project.findProperty("KSU_NAME")?.toString() ?: defaultManagerName
 
@@ -68,7 +68,7 @@ val baseCFlags = listOf(
 val baseCppFlags = baseCFlags + "-fno-rtti"
 
 android {
-    namespace = "com.acme.nimbus"
+    namespace = "com.zen.knockout"
 
     buildTypes {
         debug {
@@ -316,12 +316,12 @@ val downloadKpmTools = tasks.register("downloadKpmTools") {
     // present, subsequent builds use the local copies without contacting GitHub.
     outputs.upToDateWhen {
         val root = kpmToolsDir.get().asFile
-        root.resolve("jniLibs/arm64-v8a/libnimbuskpm.so").isFile &&
+        root.resolve("jniLibs/arm64-v8a/libknockoutkpm.so").isFile &&
             root.resolve("assets/kpm/kpimg").isFile
     }
     doLast {
         val root = kpmToolsDir.get().asFile
-        val kptoolsOutput = root.resolve("jniLibs/arm64-v8a/libnimbuskpm.so")
+        val kptoolsOutput = root.resolve("jniLibs/arm64-v8a/libknockoutkpm.so")
         val kpimgOutput = root.resolve("assets/kpm/kpimg")
 
         // A pre-seeded copy wins: CI bakes the two files and copies them in after
@@ -407,7 +407,7 @@ val downloadKpmTools = tasks.register("downloadKpmTools") {
         // Publish only after both downloads have passed validation.
         sources.forEach { (name, source) ->
             val relativePath =
-                if (name == "kptools-android") "jniLibs/arm64-v8a/libnimbuskpm.so" else "assets/kpm/kpimg"
+                if (name == "kptools-android") "jniLibs/arm64-v8a/libknockoutkpm.so" else "assets/kpm/kpimg"
             val output = root.resolve(relativePath)
             check(output.parentFile.isDirectory || output.parentFile.mkdirs()) { "Cannot create $output" }
             source.copyTo(output, overwrite = true)

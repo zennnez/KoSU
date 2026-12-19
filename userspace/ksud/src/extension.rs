@@ -588,7 +588,7 @@ pub fn list_extensions() {
 
     // Machine-readable block for `extension list --json`-style
     // consumers (the manager UI pulls every state in one shell call
-    // to avoid paying N× the libnimbusd.so startup cost). Lines starting
+    // to avoid paying N× the libknockoutd.so startup cost). Lines starting
     // with "EXTENSION_LIST_V1" are guaranteed stable: the manager-side
     // parser keys on this exact prefix.
     //

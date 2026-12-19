@@ -27,7 +27,7 @@
 #include "manager/apk_sign.h"
 #include "manager/throne_tracker.h"
 
-#define DYNAMIC_MANAGER_FILE "/data/adb/dusk/.dynamic_managers"
+#define DYNAMIC_MANAGER_FILE "/data/adb/ko/.dynamic_managers"
 #define DYNAMIC_MANAGER_MAGIC 0x4d534b44
 #define DYNAMIC_MANAGER_VERSION 1
 /*

@@ -92,7 +92,7 @@ pub fn on_post_fs_data() -> Result<()> {
         warn!("prune modules failed: {e}");
     }
 
-    // Refresh /metadata/watchdog/dusk/{modules.rc,preinit/} so the next boot's kernel hook sees the
+    // Refresh /metadata/watchdog/ko/{modules.rc,preinit/} so the next boot's kernel hook sees the
     // current module set. Acts as a safety net when state was changed outside
     // of ksud's normal mutation commands.
     if let Err(e) = crate::module::regenerate_preinit() {

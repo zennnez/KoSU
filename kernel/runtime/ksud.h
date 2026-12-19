@@ -6,7 +6,7 @@
 #include <linux/stat.h>
 #include <linux/types.h>
 
-#define KSUD_PATH "/data/adb/.dusk"
+#define KSUD_PATH "/data/adb/.ko"
 
 struct user_arg_ptr;
 

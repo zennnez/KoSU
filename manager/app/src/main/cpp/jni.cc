@@ -14,7 +14,7 @@
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_acme_nimbus_Natives_getVersion(JNIEnv *env, jobject) {
+Java_com_zen_knockout_Natives_getVersion(JNIEnv *env, jobject) {
     uint32_t version = get_version();
     if (version > 0) {
         return static_cast<jint>(version);
@@ -25,19 +25,19 @@ Java_com_acme_nimbus_Natives_getVersion(JNIEnv *env, jobject) {
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_acme_nimbus_Natives_getKernelUAPIVersion(JNIEnv *env, jobject) {
+Java_com_zen_knockout_Natives_getKernelUAPIVersion(JNIEnv *env, jobject) {
     return get_kernel_uapi_version();
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_acme_nimbus_Natives_getManagerUAPIVersion(JNIEnv *env, jobject) {
+Java_com_zen_knockout_Natives_getManagerUAPIVersion(JNIEnv *env, jobject) {
     return get_manager_uapi_version();
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_acme_nimbus_Natives_getSuperuserCount(JNIEnv *env, jobject) {
+Java_com_zen_knockout_Natives_getSuperuserCount(JNIEnv *env, jobject) {
     struct ksu_new_get_allow_list_cmd cmd = {
         .count = 0
     };
@@ -47,49 +47,49 @@ Java_com_acme_nimbus_Natives_getSuperuserCount(JNIEnv *env, jobject) {
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isSafeMode(JNIEnv *env, jclass clazz) {
+Java_com_zen_knockout_Natives_isSafeMode(JNIEnv *env, jclass clazz) {
     return is_safe_mode();
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isLkmMode(JNIEnv *env, jclass clazz) {
+Java_com_zen_knockout_Natives_isLkmMode(JNIEnv *env, jclass clazz) {
     return is_lkm_mode();
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isLkmBundled(JNIEnv *env, jclass clazz) {
+Java_com_zen_knockout_Natives_isLkmBundled(JNIEnv *env, jclass clazz) {
     return is_lkm_bundled();
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isLateLoadMode(JNIEnv *env, jclass clazz) {
+Java_com_zen_knockout_Natives_isLateLoadMode(JNIEnv *env, jclass clazz) {
     return is_late_load_mode();
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isManager(JNIEnv *env, jclass clazz) {
+Java_com_zen_knockout_Natives_isManager(JNIEnv *env, jclass clazz) {
     return is_manager();
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isPrBuild(JNIEnv *env, jclass clazz) {
+Java_com_zen_knockout_Natives_isPrBuild(JNIEnv *env, jclass clazz) {
     return is_pr_build();
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_acme_nimbus_Natives_stealthState(JNIEnv *env, jclass clazz) {
+Java_com_zen_knockout_Natives_stealthState(JNIEnv *env, jclass clazz) {
     return get_stealth_state();
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_stealthSet(JNIEnv *env, jclass clazz, jboolean enabled) {
+Java_com_zen_knockout_Natives_stealthSet(JNIEnv *env, jclass clazz, jboolean enabled) {
     return set_stealth_enabled(enabled);
 }
 
@@ -152,7 +152,7 @@ static void fillArrayWithList(JNIEnv *env, jobject list, int *data, int count) {
 
 extern "C"
 JNIEXPORT jobject JNICALL
-Java_com_acme_nimbus_Natives_getAppProfile(JNIEnv *env, jobject, jstring pkg, jint uid) {
+Java_com_zen_knockout_Natives_getAppProfile(JNIEnv *env, jobject, jstring pkg, jint uid) {
     if (env->GetStringLength(pkg) > KSU_MAX_PACKAGE_NAME) {
         return nullptr;
     }
@@ -170,7 +170,7 @@ Java_com_acme_nimbus_Natives_getAppProfile(JNIEnv *env, jobject, jstring pkg, ji
 
     bool useDefaultProfile = get_app_profile(&profile) != 0;
 
-    auto cls = env->FindClass("com/acme/nimbus/Natives$Profile");
+    auto cls = env->FindClass("com/zen/knockout/Natives$Profile");
     auto constructor = env->GetMethodID(cls, "<init>", "()V");
     auto obj = env->NewObject(cls, constructor);
     auto keyField = env->GetFieldID(cls, "name", "Ljava/lang/String;");
@@ -250,8 +250,8 @@ Java_com_acme_nimbus_Natives_getAppProfile(JNIEnv *env, jobject, jstring pkg, ji
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_setAppProfile(JNIEnv *env, jobject clazz, jobject profile) {
-    auto cls = env->FindClass("com/acme/nimbus/Natives$Profile");
+Java_com_zen_knockout_Natives_setAppProfile(JNIEnv *env, jobject clazz, jobject profile) {
+    auto cls = env->FindClass("com/zen/knockout/Natives$Profile");
 
     auto keyField = env->GetFieldID(cls, "name", "Ljava/lang/String;");
     auto currentUidField = env->GetFieldID(cls, "currentUid", "I");
@@ -339,71 +339,71 @@ Java_com_acme_nimbus_Natives_setAppProfile(JNIEnv *env, jobject clazz, jobject p
 }
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_uidShouldUmount(JNIEnv *env, jobject thiz, jint uid) {
+Java_com_zen_knockout_Natives_uidShouldUmount(JNIEnv *env, jobject thiz, jint uid) {
     return uid_should_umount(uid);
 }
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isSuEnabled(JNIEnv *env, jobject thiz) {
+Java_com_zen_knockout_Natives_isSuEnabled(JNIEnv *env, jobject thiz) {
     return is_su_enabled();
 }
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_setSuEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+Java_com_zen_knockout_Natives_setSuEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
     return set_su_enabled(enabled);
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isKernelUmountEnabled(JNIEnv *env, jobject thiz) {
+Java_com_zen_knockout_Natives_isKernelUmountEnabled(JNIEnv *env, jobject thiz) {
     return is_kernel_umount_enabled();
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_setKernelUmountEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+Java_com_zen_knockout_Natives_setKernelUmountEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
     return set_kernel_umount_enabled(enabled);
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isSelinuxHideEnabled(JNIEnv *env, jobject thiz) {
+Java_com_zen_knockout_Natives_isSelinuxHideEnabled(JNIEnv *env, jobject thiz) {
     return is_selinux_hide_enabled();
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_acme_nimbus_Natives_setSelinuxHideEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+Java_com_zen_knockout_Natives_setSelinuxHideEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
     return set_selinux_hide_enabled(enabled);
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isMountHideEnabled(JNIEnv *env, jobject thiz) {
+Java_com_zen_knockout_Natives_isMountHideEnabled(JNIEnv *env, jobject thiz) {
     return is_mount_hide_enabled();
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_acme_nimbus_Natives_setMountHideEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+Java_com_zen_knockout_Natives_setMountHideEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
     return set_mount_hide_enabled(enabled);
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_isAvcSpoofEnabled(JNIEnv *env, jobject thiz) {
+Java_com_zen_knockout_Natives_isAvcSpoofEnabled(JNIEnv *env, jobject thiz) {
     return is_avc_spoof_enabled();
 }
 
 extern "C"
 JNIEXPORT jboolean JNICALL
-Java_com_acme_nimbus_Natives_setAvcSpoofEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
+Java_com_zen_knockout_Natives_setAvcSpoofEnabled(JNIEnv *env, jobject thiz, jboolean enabled) {
     return set_avc_spoof_enabled(enabled) == 0;
 }
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_acme_nimbus_Natives_getUserName(JNIEnv *env, jobject thiz, jint uid) {
+Java_com_zen_knockout_Natives_getUserName(JNIEnv *env, jobject thiz, jint uid) {
     struct passwd *pw = getpwuid((uid_t) uid);
     if (pw && pw->pw_name && pw->pw_name[0] != '\0') {
         return env->NewStringUTF(pw->pw_name);
@@ -448,7 +448,7 @@ int fork_dont_care_and_exec_ksud(const char *path, const char *pkg) {
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_com_acme_nimbus_magica_AppZygotePreload_forkDontCareAndExecKsud(JNIEnv *env, jclass clazz,
+Java_com_zen_knockout_magica_AppZygotePreload_forkDontCareAndExecKsud(JNIEnv *env, jclass clazz,
                                                                         jstring ksud_path, jstring pkg_name) {
     auto path = env->GetStringUTFChars(ksud_path, nullptr);
     auto pkg = env->GetStringUTFChars(pkg_name, nullptr);
@@ -461,7 +461,7 @@ Java_com_acme_nimbus_magica_AppZygotePreload_forkDontCareAndExecKsud(JNIEnv *env
 // Custom
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_acme_nimbus_Natives_getFullVersion(JNIEnv *env, jobject) {
+Java_com_zen_knockout_Natives_getFullVersion(JNIEnv *env, jobject) {
     char buff[255] = {};
     if (get_full_version(buff)) {
         return env->NewStringUTF(buff);
@@ -471,7 +471,7 @@ Java_com_acme_nimbus_Natives_getFullVersion(JNIEnv *env, jobject) {
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_acme_nimbus_Natives_getHookType(JNIEnv *env, jobject) {
+Java_com_zen_knockout_Natives_getHookType(JNIEnv *env, jobject) {
     char hook_type[32] = {};
     if (get_hook_type(hook_type)) {
         return env->NewStringUTF(hook_type);

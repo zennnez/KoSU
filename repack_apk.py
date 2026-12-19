@@ -219,7 +219,7 @@ def collect_existing_arches(apk_path: Path) -> List[str]:
 def find_ksud_lib_entries(apk_path: Path) -> Dict[str, str]:
     """Map arch -> existing ksud daemon entry name inside the APK.
 
-    The repacked manager ships the daemon as ``libnimbusd.so`` (the private
+    The repacked manager ships the daemon as ``libknockoutd.so`` (the private
     name DirtyFrag and the manager both look for). Older builds used the
     historical ``libksud.so`` name, so both are treated as "already staged"
     and get replaced below.
@@ -234,7 +234,7 @@ def find_ksud_lib_entries(apk_path: Path) -> Dict[str, str]:
             if len(parts) < 3 or not parts[1]:
                 continue
             arch = parts[1]
-            if parts[2] in ("libnimbusd.so", "libksud.so"):
+            if parts[2] in ("libknockoutd.so", "libksud.so"):
                 named.setdefault(arch, name)
     return named
 
@@ -308,7 +308,7 @@ def repack_apk(
                 ksud_bytes = ksud_bytes_by_arch.get(arch)
                 if ksud_bytes is None:
                     continue
-                lib_path = f"lib/{arch}/libnimbusd.so"
+                lib_path = f"lib/{arch}/libknockoutd.so"
                 entry = ZipInfo(filename=lib_path)
                 entry.compress_type = ZIP_DEFLATED
                 zout.writestr(entry, ksud_bytes)

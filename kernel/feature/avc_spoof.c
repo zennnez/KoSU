@@ -101,7 +101,7 @@ static int get_avc_sids(void)
     }
     pr_info("avc_spoof: su SID: %u\n", su_sid);
 
-    ret = security_secctx_to_secid("u:r:dusk:s0", strlen("u:r:dusk:s0"), &ksu_sid);
+    ret = security_secctx_to_secid("u:r:ko:s0", strlen("u:r:ko:s0"), &ksu_sid);
     if (ret) {
         pr_info("avc_spoof: ksu SID not found\n");
         return ret;

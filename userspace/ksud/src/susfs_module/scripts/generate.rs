@@ -80,7 +80,7 @@ pub fn service(
             s.push_str("until [ -d \"/sdcard/Android\" ]; do sleep 1; done\n");
             s.push_str("sleep 45\n");
             for path in sus_paths {
-                let _ = writeln!(s, "/data/adb/.dusk susfs add-sus-path {}", shell_quote(path));
+                let _ = writeln!(s, "/data/adb/.ko susfs add-sus-path {}", shell_quote(path));
                 let _ = writeln!(
                     s,
                     "echo \"$(get_current_time): 添加SUS路径: {}\" >> \"$LOG_FILE\"",
@@ -97,7 +97,7 @@ pub fn service(
             s.push_str("# 设置uname和构建时间\n");
             let _ = writeln!(
                 s,
-                "/data/adb/.dusk susfs set-uname {} {}",
+                "/data/adb/.ko susfs set-uname {} {}",
                 shell_quote(uname_value),
                 shell_quote(build_time_value)
             );
@@ -116,7 +116,7 @@ pub fn service(
             for path in add_kstat_paths {
                 let _ = writeln!(
                     s,
-                    "/data/adb/.dusk susfs add-sus-kstat {}",
+                    "/data/adb/.ko susfs add-sus-kstat {}",
                     shell_quote(path)
                 );
                 let _ = writeln!(
@@ -137,7 +137,7 @@ pub fn service(
                     let params = parts[1..].join("' '");
                     let _ = writeln!(
                         s,
-                        "/data/adb/.dusk susfs add-sus-kstat-statically {} '{}'",
+                        "/data/adb/.ko susfs add-sus-kstat-statically {} '{}'",
                         shell_quote(path),
                         params
                     );
@@ -158,7 +158,7 @@ pub fn service(
             let quoted = shell_quote(cmdline_or_bootconfig_path);
             let _ = writeln!(
                 s,
-                "if [ -f {quoted} ]; then\n  /data/adb/.dusk susfs set-cmdline-or-bootconfig {quoted}\nelse\n  echo \"$(get_current_time): 指定的cmdline/bootconfig文件不存在: {escaped}\" >> \"$LOG_FILE\"\nfi",
+                "if [ -f {quoted} ]; then\n  /data/adb/.ko susfs set-cmdline-or-bootconfig {quoted}\nelse\n  echo \"$(get_current_time): 指定的cmdline/bootconfig文件不存在: {escaped}\" >> \"$LOG_FILE\"\nfi",
                 quoted = quoted,
                 escaped = cmdline_or_bootconfig_path.replace('\'', "'\\''")
             );
@@ -175,7 +175,7 @@ pub fn service(
     let log_val: u32 = u32::from(enable_log);
     let _ = writeln!(
         s,
-        "# 设置日志启用状态\n/data/adb/.dusk susfs enable-log {log_val}\n",
+        "# 设置日志启用状态\n/data/adb/.ko susfs enable-log {log_val}\n",
     );
     let _ = writeln!(
         s,
@@ -233,7 +233,7 @@ pub fn post_fs_data(
         s.push_str("# 设置uname和构建时间\n");
         let _ = writeln!(
             s,
-            "/data/adb/.dusk susfs set-uname {} {}",
+            "/data/adb/.ko susfs set-uname {} {}",
             shell_quote(uname_value),
             shell_quote(build_time_value)
         );
@@ -249,7 +249,7 @@ pub fn post_fs_data(
     let avc_val: u32 = u32::from(enable_avc_log_spoofing);
     let _ = writeln!(
         s,
-        "# 设置AVC日志欺骗状态\n/data/adb/.dusk susfs enable-avc-log-spoofing {avc_val}\n",
+        "# 设置AVC日志欺骗状态\n/data/adb/.ko susfs enable-avc-log-spoofing {avc_val}\n",
     );
     let _ = writeln!(
         s,
@@ -319,7 +319,7 @@ pub fn boot_completed(
     let hide_val: u32 = u32::from(hide_sus_mounts_for_all_procs);
     let _ = writeln!(
         s,
-        "# 设置SUS挂载隐藏控制\n/data/adb/.dusk susfs hide-sus-mnts-for-non-su-procs {hide_val}\n",
+        "# 设置SUS挂载隐藏控制\n/data/adb/.ko susfs hide-sus-mnts-for-non-su-procs {hide_val}\n",
     );
     let _ = writeln!(
         s,
@@ -335,7 +335,7 @@ pub fn boot_completed(
         let quoted = shell_quote(sus_path_uid_filter);
         let _ = writeln!(
             s,
-            "# Restore sus_path UID filter\nif /data/adb/.dusk susfs set-sus-path-uid-filter {quoted} >> \"$LOG_FILE\" 2>&1; then\n  echo \"$(get_current_time): sus_path UID filter restored\" >> \"$LOG_FILE\"\nelse\n  echo \"$(get_current_time): Failed to restore sus_path UID filter\" >> \"$LOG_FILE\"\nfi"
+            "# Restore sus_path UID filter\nif /data/adb/.ko susfs set-sus-path-uid-filter {quoted} >> \"$LOG_FILE\" 2>&1; then\n  echo \"$(get_current_time): sus_path UID filter restored\" >> \"$LOG_FILE\"\nelse\n  echo \"$(get_current_time): Failed to restore sus_path UID filter\" >> \"$LOG_FILE\"\nfi"
         );
         s.push('\n');
     }
@@ -343,7 +343,7 @@ pub fn boot_completed(
     if !sus_paths.is_empty() {
         s.push_str("# 添加SUS路径\n");
         for path in sus_paths {
-            let _ = writeln!(s, "/data/adb/.dusk susfs add-sus-path {}", shell_quote(path));
+            let _ = writeln!(s, "/data/adb/.ko susfs add-sus-path {}", shell_quote(path));
             let _ = writeln!(
                 s,
                 "echo \"$(get_current_time): 添加SUS路径: {}\" >> \"$LOG_FILE\"",
@@ -358,7 +358,7 @@ pub fn boot_completed(
         for path in sus_loop_paths {
             let _ = writeln!(
                 s,
-                "/data/adb/.dusk susfs add-sus-path-loop {}",
+                "/data/adb/.ko susfs add-sus-path-loop {}",
                 shell_quote(path)
             );
             let _ = writeln!(
@@ -374,7 +374,7 @@ pub fn boot_completed(
         let quoted = shell_quote(priority_uid_filter);
         let _ = writeln!(
             s,
-            "# Restore priority UID filter\nif /data/adb/.dusk susfs set-priority-uid-filter {quoted} >> \"$LOG_FILE\" 2>&1; then\n  echo \"$(get_current_time): Priority UID filter restored\" >> \"$LOG_FILE\"\nelse\n  echo \"$(get_current_time): Failed to restore priority UID filter\" >> \"$LOG_FILE\"\nfi"
+            "# Restore priority UID filter\nif /data/adb/.ko susfs set-priority-uid-filter {quoted} >> \"$LOG_FILE\" 2>&1; then\n  echo \"$(get_current_time): Priority UID filter restored\" >> \"$LOG_FILE\"\nelse\n  echo \"$(get_current_time): Failed to restore priority UID filter\" >> \"$LOG_FILE\"\nfi"
         );
         s.push('\n');
     }
@@ -382,7 +382,7 @@ pub fn boot_completed(
     if !sus_maps.is_empty() {
         s.push_str("# 添加SUS映射\n");
         for map in sus_maps {
-            let _ = writeln!(s, "/data/adb/.dusk susfs add-sus-map {}", shell_quote(map));
+            let _ = writeln!(s, "/data/adb/.ko susfs add-sus-map {}", shell_quote(map));
             let _ = writeln!(
                 s,
                 "echo \"$(get_current_time): 添加SUS映射: {}\" >> \"$LOG_FILE\"",

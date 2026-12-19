@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use crate::{ksu_uapi as uapi, ksucalls};
 
-const DIR: &str = "/data/adb/dusk/temporary-root";
+const DIR: &str = "/data/adb/ko/temporary-root";
 const STATE: &str = "leases.conf";
 const KEY_FILE: &str = "state.key";
 const MAGIC_1: u32 = 0x5355_4b49;
