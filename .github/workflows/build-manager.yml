@@ -3,7 +3,7 @@ name: Build Manager
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev]
+    branches: [main, dev, kosu]
     paths:
       - '.github/workflows/build-manager.yml'
       - '.github/workflows/build-lkm.yml'
@@ -85,13 +85,14 @@ jobs:
           SPOOFED_PACKAGE_NAME="${word1}.${word2}.${word3}"
           echo "spoofed_package_name=$SPOOFED_PACKAGE_NAME" >> $GITHUB_OUTPUT
 
-  build-lkm:
-    needs: prepare
-    uses: ./.github/workflows/build-lkm.yml
-    with:
-      expected_pr_build_size: ${{ needs.prepare.outputs.expected_size || '' }}
-      expected_pr_build_hash: ${{ needs.prepare.outputs.expected_hash || '' }}
-    secrets: inherit
+  # Skipped on kosu: kernel builds are integrated GKI/OGKI, not LKM.
+  # build-lkm:
+  #   needs: prepare
+  #   uses: ./.github/workflows/build-lkm.yml
+  #   with:
+  #     expected_pr_build_size: ${{ needs.prepare.outputs.expected_size || '' }}
+  #     expected_pr_build_hash: ${{ needs.prepare.outputs.expected_hash || '' }}
+  #   secrets: inherit
 
   # The tamper syscall-table hook is a legacy-only kernel feature: dev's
   # Kconfig has no KSU_TAMPER_SYSCALL_TABLE, so a second matrix with that hook
@@ -116,7 +117,7 @@ jobs:
     uses: ./.github/workflows/kazezygisk.yml
 
   build-ksud:
-    needs: [build-lkm, build-ksuinit, build-kazezygisk]
+    needs: [build-ksuinit, build-kazezygisk]
     strategy:
       matrix:
         target:
@@ -129,6 +130,7 @@ jobs:
     with:
       target: ${{ matrix.target }}
       os: ${{ matrix.os }}
+      pack_lkm: false
 
   build-manager:
     needs: [prepare]
