@@ -387,7 +387,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        manager_type: [ "spoofed", "normal" ]
+        # No spoofed variant is built on kosu (see build-manager/repack-manager
+        # matrices), so there is no Spoofed-Manager-release artifact to download.
+        manager_type: [ "normal" ]
     steps:
       - name: Checkout
         uses: actions/checkout@v7

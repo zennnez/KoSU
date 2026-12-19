@@ -67,9 +67,11 @@ jobs:
           done
           echo "LKM release assets:"
           ls -l release-lkm
-          # Fail early on duplicate basenames instead of hitting
-          # softprops "already exists (race condition)" errors.
-          test -n "$(ls release-lkm/*.ko 2>/dev/null)"
+          # LKM builds are disabled on kosu (integrated GKI/OGKI kernels), so an
+          # empty release-lkm/ is expected and must not fail the release.
+          if [ -z "$(ls release-lkm/*.ko 2>/dev/null)" ]; then
+            echo "::notice::No LKM (.ko) assets; releasing manager APKs only."
+          fi
 
       - name: Check pre-release tag
         id: is_rc_tag
