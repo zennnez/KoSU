@@ -14,7 +14,7 @@ on:
         options:
           - main
           - dev
-        default: main
+        default: dev
   workflow_call:
     inputs:
       os:
@@ -24,7 +24,7 @@ on:
       kozygisk_branch:
         required: false
         type: string
-        default: main
+        default: dev
 
 jobs:
   build:
@@ -39,7 +39,7 @@ jobs:
       - name: Update KoZygisk to selected branch
         working-directory: external/BuiltZygisk
         env:
-          KOZYGISK_BRANCH: ${{ inputs.kozygisk_branch || 'main' }}
+          KOZYGISK_BRANCH: ${{ inputs.kozygisk_branch || 'dev' }}
         run: |
           git fetch origin "$KOZYGISK_BRANCH"
           git checkout -B "$KOZYGISK_BRANCH" FETCH_HEAD

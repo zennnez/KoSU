@@ -10,7 +10,7 @@ on:
         options:
           - main
           - dev
-        default: main
+        default: dev
   push:
     branches: [main, dev, kosu]
     paths:
@@ -30,6 +30,7 @@ on:
 
 jobs:
   prepare:
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
     runs-on: ubuntu-latest
     outputs:
       expected_size: ${{ steps.extract.outputs.expected_size }}
@@ -118,14 +119,16 @@ jobs:
   #   secrets: inherit
 
   build-ksuinit:
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
     uses: ./.github/workflows/ksuinit.yml
 
   # KoZygisk is the built-in engine. ksud embeds its per-ABI payload, so this
   # job has to finish before ksud builds.
   build-kozygisk:
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
     uses: ./.github/workflows/kozygisk.yml
     with:
-      kozygisk_branch: ${{ inputs.kozygisk_branch || 'main' }}
+      kozygisk_branch: ${{ inputs.kozygisk_branch || 'dev' }}
 
   build-ksud:
     needs: [build-ksuinit, build-kozygisk]
@@ -313,6 +316,7 @@ jobs:
           path: dist/*.apk
 
   telegram-bot-api:
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
     name: Telegram Bot API
     runs-on: ubuntu-latest
     steps:
