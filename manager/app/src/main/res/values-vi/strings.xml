@@ -14,8 +14,6 @@
     <string name="module_downloading">Đang tải xuống mô-đun: %s</string>
     <string name="module_start_downloading">Bắt đầu tải xuống: %s</string>
     <string name="new_version_available">Phiên bản mới %s khả dụng, nhấn để nâng cấp!</string>
-    <string name="home_learn_kernelsu">Tìm hiểu KoSU</string>
-    <string name="home_click_to_learn_kernelsu">Tìm hiểu cách cài đặt KoSU và sử dụng các mô-đun.</string>
     <string name="home_support_title">Ủng hộ chúng tôi</string>
     <string name="home_support_content">KoSU là, và luôn sẽ là, miễn phí, và mã nguồn mở. Tuy nhiên, bạn có thể cho chúng tôi thấy rằng bạn quan tâm bằng cách tạo một khoản quyên góp.</string>
     <string name="about_source_code"><![CDATA[Xem mã nguồn tại %1$s<br>Tham gia kênh %2$s của chúng tôi<br><br>Các biểu tượng được cấp phép theo một thỏa thuận đặc biệt: được vẽ bởi 怡子曰曰, bản quyền thuộc về 明风 OuO, và các biểu tượng dạng vector được cung cấp bởi dự án này.]]></string>
@@ -67,7 +65,6 @@
     <string name="show_system_apps">Hiện các ứng dụng hệ thống</string>
     <string name="safe_mode">Chế độ An toàn</string>
     <string name="reboot_to_apply">Khởi động lại để có hiệu lực</string>
-    <string name="home_learn_kernelsu_url">https://kazesu.github.io/guide/install</string>
     <string name="profile_selinux_domain">Tên miền</string>
     <string name="profile_selinux_rules">Quy tắc</string>
     <string name="recently_installed">Đã cài đặt gần đây</string>

@@ -41,9 +41,6 @@
     <string name="safe_mode">Güvenli mod</string>
     <string name="reboot_to_apply">Değişikliklerin uygulanması için cihazı yeniden başlat</string>
     <string name="module_magisk_conflict">Magisk ile çakışma nedeniyle modüller kullanılamıyor!</string>
-    <string name="home_learn_kernelsu">KoSU\'yu öğrenin</string>
-    <string name="home_learn_kernelsu_url">https://kazesu.github.io/guide/install</string>
-    <string name="home_click_to_learn_kernelsu">KoSU\'nun nasıl kurulacağını ve modüllerin nasıl kullanılacağını öğrenin.</string>
     <string name="home_support_title">Bizi Destekleyin</string>
     <string name="home_support_content">KoSU ücretsiz ve açık kaynaklı bir yazılımdır ve her zaman öyle kalacaktır. Ancak bağış yaparak bize destek olduğunuzu gösterebilirsiniz.</string>
     <string name="about_source_code"><![CDATA[%1$s adresinde kaynak kodunu görüntüleyin.\\<br>%2$s kanalımıza katılın.<br><br>Simgeler özel bir anlaşma kapsamında lisanslanmıştır: 怡子日日 tarafından çizilmiş, telif hakkı 明风OuO\'ya aittir ve vektörleştirilmiş simgeler bu proje tarafından sağlanmaktadır.]]></string>

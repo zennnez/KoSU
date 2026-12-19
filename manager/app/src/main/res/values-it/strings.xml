@@ -41,9 +41,6 @@
     <string name="safe_mode">Modalità provvisoria</string>
     <string name="reboot_to_apply">Riavvia per applicare la modifica</string>
     <string name="module_magisk_conflict">I moduli sono disabilitati perché in conflitto con Magisk!</string>
-    <string name="home_learn_kernelsu">Scopri KoSU</string>
-    <string name="home_learn_kernelsu_url">https://kazesu.github.io/guide/install</string>
-    <string name="home_click_to_learn_kernelsu">Scopri come installare KoSU e utilizzare i moduli</string>
     <string name="home_support_title">Supportaci</string>
     <string name="home_support_content">KoSU è, e sempre sarà, gratuito e open source. Puoi comunque mostrarci il tuo apprezzamento facendo una donazione.</string>
     <string name="about_source_code"><![CDATA[Visualizza il codice sorgente su %1$s<br/>Unisciti al nostro canale %2$s]]></string>
