@@ -11,8 +11,8 @@ use crate::module::regenerate_preinit;
 #[cfg(target_arch = "aarch64")]
 use crate::susfs;
 use crate::{
-    apk_sign, assets, debug, defs, init_event, kaze_mount, ksu_uapi, ksucalls, module,
-    module_config, nomount, sulog, umount, utils,
+    apk_sign, assets, debug, defs, init_event, ko_mount, ksu_uapi, ksucalls, module, module_config,
+    nomount, sulog, umount, utils,
 };
 
 /// KernelSU userspace cli
@@ -37,11 +37,11 @@ enum Commands {
         command: Module,
     },
 
-    /// Manage KazeMount provider selection and the built-in mount engines
-    #[command(name = "kaze-mount", alias = "origin-mount")]
-    KazeMount {
+    /// Manage KoMount provider selection and the built-in mount engines
+    #[command(name = "ko-mount", alias = "origin-mount")]
+    KoMount {
         #[command(subcommand)]
-        command: KazeMountCmd,
+        command: KoMountCmd,
     },
 
     /// Manage the built-in NoMount backend
@@ -50,8 +50,8 @@ enum Commands {
         command: NomountCmd,
     },
 
-    /// Manage KazeZygisk, the built-in Zygisk engine
-    #[command(name = "kazezygisk", alias = "zygisk")]
+    /// Manage KoZygisk, the built-in Zygisk engine
+    #[command(name = "kozygisk", alias = "zygisk")]
     Zygisk {
         #[command(subcommand)]
         command: ZygiskCommand,
@@ -245,11 +245,11 @@ enum Commands {
 
 #[derive(clap::Subcommand, Debug)]
 enum ZygiskCommand {
-    /// Enable KazeZygisk and start it now
+    /// Enable KoZygisk and start it now
     On,
-    /// Disable KazeZygisk
+    /// Disable KoZygisk
     Off,
-    /// Check KazeZygisk status
+    /// Check KoZygisk status
     Status,
     /// Report the active Zygisk implementation (running, reboot, disabled or none)
     Info,
@@ -267,7 +267,7 @@ enum ZygiskCommand {
     },
     /// List the Zygisk modules the built-in is serving, with their processes, as JSON
     Modules,
-    /// Reload KazeZygisk
+    /// Reload KoZygisk
     Rearm,
     /// Last completed boot, guard state and live health as JSON
     Health,
@@ -291,7 +291,7 @@ enum ZygiskCommand {
     },
     /// Collect a diagnostics ZIP and print its path
     Report,
-    /// Read or change KazeZygisk options (`config.prop`)
+    /// Read or change KoZygisk options (`config.prop`)
     Config {
         #[command(subcommand)]
         command: ZygiskConfigCommand,
@@ -302,7 +302,7 @@ enum ZygiskCommand {
 enum ZygiskConfigCommand {
     /// Print all options as JSON
     Get,
-    /// Set one option, e.g. `ksud kazezygisk config set custom_linker 1`
+    /// Set one option, e.g. `ksud kozygisk config set custom_linker 1`
     Set { key: String, value: String },
 }
 
@@ -460,18 +460,18 @@ enum Module {
     Install {
         /// module zip file path
         zip: String,
-        /// continue after the user acknowledged KazeGuard findings
+        /// continue after the user acknowledged KoGuard findings
         #[arg(long)]
         guard_confirmed: bool,
-        /// skip the KazeGuard pre-install audit
+        /// skip the KoGuard pre-install audit
         #[arg(long)]
         no_guard: bool,
-        /// override even extreme KazeGuard findings
+        /// override even extreme KoGuard findings
         #[arg(long)]
         force: bool,
     },
 
-    /// Audit a module ZIP with KazeGuard without installing it
+    /// Audit a module ZIP with KoGuard without installing it
     Audit {
         /// module zip file path
         zip: String,
@@ -480,7 +480,7 @@ enum Module {
         json: bool,
     },
 
-    /// Manage the KazeGuard pre-install audit
+    /// Manage the KoGuard pre-install audit
     Guard {
         #[command(subcommand)]
         command: GuardCmd,
@@ -559,7 +559,7 @@ enum Module {
 }
 
 #[derive(clap::Subcommand, Debug)]
-enum KazeMountCmd {
+enum KoMountCmd {
     /// print the selected mode, resolved provider and last boot result
     Status {
         /// emit a single JSON object instead of key=value lines
@@ -636,7 +636,7 @@ enum NomountUidCmd {
 
 #[derive(clap::Subcommand, Debug)]
 enum GuardCmd {
-    /// Print whether KazeGuard is enabled
+    /// Print whether KoGuard is enabled
     Status,
     /// Enable the pre-install audit
     Enable,
@@ -1280,10 +1280,10 @@ pub fn run() -> Result<()> {
 
         Commands::Insmod { module, params } => debug::insmod(&module, &params),
 
-        Commands::KazeMount { command } => match command {
-            KazeMountCmd::Status { json } => kaze_mount::Status::collect().print(json),
-            KazeMountCmd::SetMode { mode } => kaze_mount::set_mode(&mode),
-            KazeMountCmd::Mount => kaze_mount::run_now(),
+        Commands::KoMount { command } => match command {
+            KoMountCmd::Status { json } => ko_mount::Status::collect().print(json),
+            KoMountCmd::SetMode { mode } => ko_mount::set_mode(&mode),
+            KoMountCmd::Mount => ko_mount::run_now(),
         },
         Commands::Nomount { command } => match command {
             NomountCmd::Status { json } => {
@@ -1645,30 +1645,30 @@ pub fn run() -> Result<()> {
             ZygiskCommand::On => {
                 // The flag alone would only count from the next boot; turning it on also
                 // hands the running system over.
-                crate::kazezygisk::switch_to(crate::kazezygisk::BUILTIN_TARGET)?;
+                crate::kozygisk::switch_to(crate::kozygisk::BUILTIN_TARGET)?;
                 println!("true");
                 Ok(())
             }
             ZygiskCommand::Off => {
-                crate::kazezygisk::disable()?;
+                crate::kozygisk::disable()?;
                 println!("true");
                 Ok(())
             }
             ZygiskCommand::Status => {
-                let enabled = crate::kazezygisk::is_enabled();
+                let enabled = crate::kozygisk::is_enabled();
                 // The report in module.prop identifies the built-in; process names
                 // alone are shared with the standalone builds.
-                let monitor_running = crate::kazezygisk::is_monitor_active();
-                let daemon_running = crate::kazezygisk::is_daemon_active();
-                let zygote_injected = crate::kazezygisk::is_zygote_injected();
-                let fully_active = crate::kazezygisk::is_fully_active();
-                let zygotes: Vec<_> = crate::kazezygisk::zygote_states()
+                let monitor_running = crate::kozygisk::is_monitor_active();
+                let daemon_running = crate::kozygisk::is_daemon_active();
+                let zygote_injected = crate::kozygisk::is_zygote_injected();
+                let fully_active = crate::kozygisk::is_fully_active();
+                let zygotes: Vec<_> = crate::kozygisk::zygote_states()
                     .into_iter()
                     .map(|(abi, status)| serde_json::json!({ "abi": abi, "status": status }))
                     .collect();
-                let monitor = crate::kazezygisk::monitor_process();
-                let daemons = crate::kazezygisk::daemon_processes();
-                let (version, version_code) = crate::kazezygisk::version().unwrap_or_default();
+                let monitor = crate::kozygisk::monitor_process();
+                let daemons = crate::kozygisk::daemon_processes();
+                let (version, version_code) = crate::kozygisk::version().unwrap_or_default();
                 let monitor_json =
                     monitor.map(|(pid, name)| serde_json::json!({ "name": name, "pid": pid }));
                 let daemons_json: Vec<_> = daemons
@@ -1679,8 +1679,8 @@ pub fn run() -> Result<()> {
                     "{}",
                     serde_json::json!({
                         "enabled": enabled,
-                        "operational": crate::kazezygisk::is_operational(),
-                        "blocked": crate::kazezygisk::guard_blocked(),
+                        "operational": crate::kozygisk::is_operational(),
+                        "blocked": crate::kozygisk::guard_blocked(),
                         "monitor_running": monitor_running,
                         "daemon_running": daemon_running,
                         "zygote_injected": zygote_injected,
@@ -1695,7 +1695,7 @@ pub fn run() -> Result<()> {
                 Ok(())
             }
             ZygiskCommand::Info => {
-                let info = crate::kazezygisk::implementation_info();
+                let info = crate::kozygisk::implementation_info();
                 println!(
                     "{}",
                     serde_json::json!({
@@ -1703,18 +1703,18 @@ pub fn run() -> Result<()> {
                         "id": info.id,
                         "name": info.name,
                         "version": info.version,
-                        "providers": crate::kazezygisk::provider_ids(),
+                        "providers": crate::kozygisk::provider_ids(),
                     })
                 );
                 Ok(())
             }
             ZygiskCommand::Switch { target } => {
-                crate::kazezygisk::switch_to(&target)?;
+                crate::kozygisk::switch_to(&target)?;
                 println!("true");
                 Ok(())
             }
             ZygiskCommand::Processes { target } => {
-                let procs = crate::kazezygisk::processes(&target)?;
+                let procs = crate::kozygisk::processes(&target)?;
                 let list = |entries: Vec<(i32, String)>| {
                     entries
                         .into_iter()
@@ -1731,7 +1731,7 @@ pub fn run() -> Result<()> {
                 Ok(())
             }
             ZygiskCommand::Modules => {
-                let modules: Vec<serde_json::Value> = crate::kazezygisk::injected_modules()
+                let modules: Vec<serde_json::Value> = crate::kozygisk::injected_modules()
                     .into_iter()
                     .map(|module| {
                         let processes: Vec<serde_json::Value> = module
@@ -1762,12 +1762,12 @@ pub fn run() -> Result<()> {
                 Ok(())
             }
             ZygiskCommand::Rearm => {
-                crate::kazezygisk::rearm()?;
+                crate::kozygisk::rearm()?;
                 println!("true");
                 Ok(())
             }
             ZygiskCommand::Health => {
-                println!("{}", crate::kazezygisk::health_report());
+                println!("{}", crate::kozygisk::health_report());
                 Ok(())
             }
             ZygiskCommand::Guard { command } => match command {
@@ -1775,26 +1775,26 @@ pub fn run() -> Result<()> {
                     println!(
                         "{}",
                         serde_json::json!({
-                            "blocked": crate::kazezygisk::guard_blocked(),
-                            "failures": crate::kazezygisk::guard_failures(),
+                            "blocked": crate::kozygisk::guard_blocked(),
+                            "failures": crate::kozygisk::guard_failures(),
                             "failure_limit": 3,
                         })
                     );
                     Ok(())
                 }
                 ZygiskGuardCommand::Clear => {
-                    crate::kazezygisk::clear_guard_latch();
+                    crate::kozygisk::clear_guard_latch();
                     println!("true");
                     Ok(())
                 }
             },
             ZygiskCommand::Evidence { limit } => {
-                let lines = crate::kazezygisk::evidence_tail(limit);
+                let lines = crate::kozygisk::evidence_tail(limit);
                 println!("{}", serde_json::json!({ "lines": lines }));
                 Ok(())
             }
             ZygiskCommand::Verify => {
-                crate::kazezygisk::verify_payload()?;
+                crate::kozygisk::verify_payload()?;
                 println!("true");
                 Ok(())
             }
@@ -1802,34 +1802,34 @@ pub fn run() -> Result<()> {
                 ZygiskQuarantineCommand::List => {
                     println!(
                         "{}",
-                        serde_json::json!({ "modules": crate::kazezygisk::quarantine_list() })
+                        serde_json::json!({ "modules": crate::kozygisk::quarantine_list() })
                     );
                     Ok(())
                 }
                 ZygiskQuarantineCommand::Add { id } => {
-                    crate::kazezygisk::quarantine_add(&id)?;
+                    crate::kozygisk::quarantine_add(&id)?;
                     println!("true");
                     Ok(())
                 }
                 ZygiskQuarantineCommand::Remove { id } => {
-                    crate::kazezygisk::quarantine_remove(&id)?;
+                    crate::kozygisk::quarantine_remove(&id)?;
                     println!("true");
                     Ok(())
                 }
                 ZygiskQuarantineCommand::Clear => {
-                    crate::kazezygisk::quarantine_clear()?;
+                    crate::kozygisk::quarantine_clear()?;
                     println!("true");
                     Ok(())
                 }
             },
             ZygiskCommand::Report => {
-                let path = crate::kazezygisk::create_report()?;
+                let path = crate::kozygisk::create_report()?;
                 println!("{}", path.display());
                 Ok(())
             }
             ZygiskCommand::Config { command } => match command {
                 ZygiskConfigCommand::Get => {
-                    let fields: Vec<String> = crate::kazezygisk::config_get_all()
+                    let fields: Vec<String> = crate::kozygisk::config_get_all()
                         .into_iter()
                         .map(|(k, v)| format!(r#""{k}":"{v}""#))
                         .collect();
@@ -1837,7 +1837,7 @@ pub fn run() -> Result<()> {
                     Ok(())
                 }
                 ZygiskConfigCommand::Set { key, value } => {
-                    crate::kazezygisk::config_set(&key, &value)?;
+                    crate::kozygisk::config_set(&key, &value)?;
                     println!("true");
                     Ok(())
                 }

@@ -9,7 +9,7 @@ on:
       - '.github/workflows/build-lkm.yml'
       - '.github/workflows/ddk-lkm.yml'
       - '.github/workflows/ksud.yml'
-      - '.github/workflows/kazezygisk.yml'
+      - '.github/workflows/kozygisk.yml'
       - '.github/workflows/ksuinit.yml'
       - '.github/riscv64-cargo.toml'
       - 'manager/**'
@@ -111,13 +111,13 @@ jobs:
   build-ksuinit:
     uses: ./.github/workflows/ksuinit.yml
 
-  # KazeZygisk is the built-in engine. ksud embeds its per-ABI payload, so this
+  # KoZygisk is the built-in engine. ksud embeds its per-ABI payload, so this
   # job has to finish before ksud builds.
-  build-kazezygisk:
-    uses: ./.github/workflows/kazezygisk.yml
+  build-kozygisk:
+    uses: ./.github/workflows/kozygisk.yml
 
   build-ksud:
-    needs: [build-ksuinit, build-kazezygisk]
+    needs: [build-ksuinit, build-kozygisk]
     strategy:
       matrix:
         target:

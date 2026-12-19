@@ -2,7 +2,7 @@
 #define __KSU_H_UTIL
 
 /*
- * KazeSU's kernel-space helper header.
+ * KoSU's kernel-space helper header.
  *
  * The old-kernel compatibility helpers (ksyscall, userspace_stack_buffer,
  * ksu_filp_open_nonotify, ...) live in compat/kernel_compat.h so that they

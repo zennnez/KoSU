@@ -15,7 +15,7 @@ import com.zen.knockout.ui.util.getZygiskQuarantine
 import com.zen.knockout.ui.util.setBuiltinZygiskConfig
 import com.zen.knockout.ui.util.setZygiskQuarantine
 import com.zen.knockout.ui.util.switchToZygisk
-import com.zen.knockout.ui.util.verifyKazeZygisk
+import com.zen.knockout.ui.util.verifyKoZygisk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,7 +109,7 @@ class BuiltinZygiskViewModel(
     /** Checks the staged payload against the manifest baked in at build time. */
     fun verifyPayload(onResult: (Boolean) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val ok = verifyKazeZygisk()
+            val ok = verifyKoZygisk()
             withContext(Dispatchers.Main) { onResult(ok) }
         }
     }

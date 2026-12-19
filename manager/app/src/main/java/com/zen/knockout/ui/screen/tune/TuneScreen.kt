@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToLong
 
 /**
- * KazeTune: root-side kernel tuning. Everything here is sysfs/procfs access
+ * KoTune: root-side kernel tuning. Everything here is sysfs/procfs access
  * through a root shell, so it works on any rooted device and needs no kernel
  * change. The layout is written once against [TunePage]/[TuneSection]; each of
  * those picks the Material or Miuix implementation from [LocalUiMode].
@@ -188,7 +188,7 @@ fun TuneScreen() {
                 TuneRow(
                     title = stringResource(R.string.kernel_tuning_profile_export),
                     description = stringResource(R.string.kernel_tuning_profile_export_desc),
-                    onClick = { exportLauncher.launch("kazetune_profile.json") },
+                    onClick = { exportLauncher.launch("kotune_profile.json") },
                 )
                 TuneRow(
                     title = stringResource(R.string.kernel_tuning_profile_import),

@@ -224,8 +224,8 @@ fun ToolsScreen() {
                 ).show()
             }
         },
-        onOpenKazeMount = {
-            navigator.push(Route.KazeMount)
+        onOpenKoMount = {
+            navigator.push(Route.KoMount)
         },
         onOpenKernelModules = {
             navigator.push(Route.KernelModules)

@@ -2,7 +2,7 @@
 
 //! SUSFS guard LKM loader and auto-load configuration.
 //!
-//! The SUSFS kernel support that ships with KazeSU is a standalone module
+//! The SUSFS kernel support that ships with KoSU is a standalone module
 //! (`susfs_guard_lkm.ko`). The module image is embedded into `ksud` at build
 //! time keyed by KMI, and this module owns:
 //!

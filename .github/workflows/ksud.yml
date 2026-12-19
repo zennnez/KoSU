@@ -17,7 +17,7 @@ on:
         required: false
         type: boolean
         default: true
-      pack_kazezygisk:
+      pack_kozygisk:
         required: false
         type: boolean
         default: true
@@ -74,12 +74,12 @@ jobs:
           mv ksuinit-x86_64/ksuinit ./userspace/ksud/bin/x86_64/
           mv ksuinit-riscv64/ksuinit ./userspace/ksud/bin/riscv64/
 
-      - name: Prepare KazeZygisk
-        if: ${{ inputs.pack_kazezygisk }}
+      - name: Prepare KoZygisk
+        if: ${{ inputs.pack_kozygisk }}
         run: |
           set -eux
           for arch in aarch64 arm x86_64 riscv64; do
-            src="kazezygisk-$arch"
+            src="kozygisk-$arch"
             [ -d "$src" ] || continue
             [ -d "$src/$arch" ] && src="$src/$arch"
             cp -rf "$src"/. "./userspace/ksud/bin/$arch/"

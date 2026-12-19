@@ -73,7 +73,7 @@ internal data class TuneChoice(
 
 /**
  * Page shell shared by both skins: a scrolling column with the mode's own
- * scaffold and top bar. The rest of KazeTune is written once against the
+ * scaffold and top bar. The rest of KoTune is written once against the
  * adaptive widgets below.
  */
 @Composable

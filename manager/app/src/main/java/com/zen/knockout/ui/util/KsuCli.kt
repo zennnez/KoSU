@@ -291,7 +291,7 @@ data class GuardFinding(
 )
 
 /**
- * Result of a KazeGuard pre-install review. [blocks] mirrors the ksud policy:
+ * Result of a KoGuard pre-install review. [blocks] mirrors the ksud policy:
  * only `extreme` findings stop an install that has not been confirmed.
  */
 data class GuardReport(
@@ -354,7 +354,7 @@ suspend fun auditModule(uri: Uri): GuardReport? = withContext(Dispatchers.IO) {
             findings = findings,
         )
     } catch (e: Exception) {
-        Log.w(TAG, "KazeGuard audit failed for $uri: ${e.message}")
+        Log.w(TAG, "KoGuard audit failed for $uri: ${e.message}")
         null
     } finally {
         file.delete()
@@ -989,12 +989,12 @@ private fun installBootWithKpm(
         val kpmInput = kpmBoot ?: Uri.fromFile(lkmOutput)
         val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         check(downloads.exists() || downloads.mkdirs()) { "Cannot create Downloads directory" }
-        val finalOutput = File(downloads, "KazeSU_KPM_boot_${System.currentTimeMillis()}.img")
+        val finalOutput = File(downloads, "KoSU_KPM_boot_${System.currentTimeMillis()}.img")
         val result = patchKpmBoot(kpmInput, onStdout, onStderr, finalOutput, undo = kpmUndo)
         if (kpmBoot != null || result.code != 0) {
             // A separate init_boot/vendor_boot artifact must not disappear
             // when the temporary directory is cleaned up.
-            val savedLkm = File(downloads, "KazeSU_LKM_${System.currentTimeMillis()}.img")
+            val savedLkm = File(downloads, "KoSU_LKM_${System.currentTimeMillis()}.img")
             check(flashWithIO("chmod 644 ${SuSFSConfig.shellQuote(lkmOutput.absolutePath)}", onStdout, onStderr).isSuccess) { "Cannot export LKM output" }
             lkmOutput.copyTo(savedLkm)
             onStdout("- LKM output: ${savedLkm.absolutePath}")
@@ -1637,7 +1637,7 @@ data class BuiltinZygiskConfig(
 fun getBuiltinZygiskConfig(): BuiltinZygiskConfig {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk config get").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk config get").trim()
         val json = org.json.JSONObject(out)
         BuiltinZygiskConfig(
             anonymousMemory = json.optString("anonymous_memory") == "1",
@@ -1654,7 +1654,7 @@ fun getBuiltinZygiskConfig(): BuiltinZygiskConfig {
 fun setBuiltinZygiskConfig(key: String, value: String): Boolean {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk config set $key $value").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk config set $key $value").trim()
         out == "true"
     }.getOrDefault(false)
 }
@@ -1662,7 +1662,7 @@ fun setBuiltinZygiskConfig(key: String, value: String): Boolean {
 fun getBuiltinZygiskStatus(): BuiltinZygiskStatus {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk status").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk status").trim()
         val json = org.json.JSONObject(out)
         val daemons = json.optJSONArray("daemons")?.let { array ->
             (0 until array.length()).mapNotNull { index ->
@@ -1712,7 +1712,7 @@ fun getZygiskProcesses(target: String): ZygiskProcesses {
         val shell = getRootShell()
         val out = ShellUtils.fastCmd(
             shell,
-            "${getKsuDaemonPath()} kazezygisk processes ${target.ksudShellArg()}"
+            "${getKsuDaemonPath()} kozygisk processes ${target.ksudShellArg()}"
         ).trim()
         val json = org.json.JSONObject(out)
         ZygiskProcesses(
@@ -1759,7 +1759,7 @@ data class InjectedZygiskProcess(
 fun getInjectedZygiskModules(): List<InjectedZygiskModule> {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk modules").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk modules").trim()
         val modules = org.json.JSONObject(out).optJSONArray("modules") ?: return emptyList()
         (0 until modules.length()).mapNotNull { index ->
             modules.optJSONObject(index)?.toInjectedZygiskModule()
@@ -1800,7 +1800,7 @@ private fun org.json.JSONArray?.toStringList(): List<String> =
 fun setBuiltinZygiskEnabled(enabled: Boolean): Boolean {
     val shell = getRootShell()
     val action = if (enabled) "on" else "off"
-    val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk $action").trim()
+    val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk $action").trim()
     return out == "true"
 }
 
@@ -1814,7 +1814,7 @@ fun switchToZygisk(target: String): Boolean {
         val shell = getRootShell()
         val out = ShellUtils.fastCmd(
             shell,
-            "${getKsuDaemonPath()} kazezygisk switch ${target.ksudShellArg()}"
+            "${getKsuDaemonPath()} kozygisk switch ${target.ksudShellArg()}"
         ).trim()
         out == "true"
     }.getOrDefault(false)
@@ -1837,7 +1837,7 @@ data class ZygiskImplementationInfo(
 fun getZygiskImplementationInfo(): ZygiskImplementationInfo {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk info").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk info").trim()
         val json = org.json.JSONObject(out)
         ZygiskImplementationInfo(
             state = json.optString("state", "none"),
@@ -1849,9 +1849,9 @@ fun getZygiskImplementationInfo(): ZygiskImplementationInfo {
     }.getOrDefault(ZygiskImplementationInfo())
 }
 
-// --- KazeZygisk health, guard, quarantine and diagnostics -------------------
+// --- KoZygisk health, guard, quarantine and diagnostics -------------------
 
-/// Last completed boot plus live status, from `ksud kazezygisk health`.
+/// Last completed boot plus live status, from `ksud kozygisk health`.
 data class ZygiskHealth(
     val enabled: Boolean = false,
     val operational: Boolean = false,
@@ -1871,7 +1871,7 @@ data class ZygiskHealth(
 fun getZygiskHealth(): ZygiskHealth {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk health").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk health").trim()
         val json = org.json.JSONObject(out)
         val last = json.optJSONObject("last")
         ZygiskHealth(
@@ -1895,7 +1895,7 @@ fun getZygiskHealth(): ZygiskHealth {
 fun clearZygiskGuard(): Boolean {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk guard clear").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk guard clear").trim()
         out == "true"
     }.getOrDefault(false)
 }
@@ -1906,7 +1906,7 @@ fun getZygiskEvidence(limit: Int = 50): List<String> {
         val shell = getRootShell()
         val out = ShellUtils.fastCmd(
             shell,
-            "${getKsuDaemonPath()} kazezygisk evidence --limit $limit"
+            "${getKsuDaemonPath()} kozygisk evidence --limit $limit"
         ).trim()
         val lines = org.json.JSONObject(out).optJSONArray("lines") ?: return emptyList()
         (0 until lines.length()).mapNotNull { index ->
@@ -1916,10 +1916,10 @@ fun getZygiskEvidence(limit: Int = 50): List<String> {
 }
 
 /// Verify the staged engine payload against the build-time manifest.
-fun verifyKazeZygisk(): Boolean {
+fun verifyKoZygisk(): Boolean {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk verify").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk verify").trim()
         out == "true"
     }.getOrDefault(false)
 }
@@ -1928,7 +1928,7 @@ fun verifyKazeZygisk(): Boolean {
 fun getZygiskQuarantine(): List<String> {
     return runCatching {
         val shell = getRootShell()
-        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk quarantine list").trim()
+        val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk quarantine list").trim()
         val modules = org.json.JSONObject(out).optJSONArray("modules") ?: return emptyList()
         (0 until modules.length()).mapNotNull { index ->
             modules.optString(index).ifEmpty { null }
@@ -1943,7 +1943,7 @@ fun setZygiskQuarantine(id: String, quarantined: Boolean): Boolean {
         val action = if (quarantined) "add" else "remove"
         val out = ShellUtils.fastCmd(
             shell,
-            "${getKsuDaemonPath()} kazezygisk quarantine $action ${id.ksudShellArg()}"
+            "${getKsuDaemonPath()} kozygisk quarantine $action ${id.ksudShellArg()}"
         ).trim()
         out == "true"
     }.getOrDefault(false)
@@ -1953,7 +1953,7 @@ fun setZygiskQuarantine(id: String, quarantined: Boolean): Boolean {
 fun createZygiskReport(): String? {
     return runCatching {
         val shell = getRootShell()
-        ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kazezygisk report").trim()
+        ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk report").trim()
             .ifEmpty { null }
     }.getOrNull()
 }

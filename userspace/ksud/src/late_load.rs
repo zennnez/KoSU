@@ -148,16 +148,16 @@ pub fn run(
         warn!("init extensions failed: {e}");
     }
 
-    // 8. Run KazeMount before late-load scripts so they see installed files.
-    if let Err(e) = crate::kaze_mount::run_boot_pass() {
-        warn!("KazeMount late-load pass failed: {e:#}");
+    // 8. Run KoMount before late-load scripts so they see installed files.
+    if let Err(e) = crate::ko_mount::run_boot_pass() {
+        warn!("KoMount late-load pass failed: {e:#}");
     }
 
     // 9. Execute late-load stage scripts with a shared boot deadline
-    if let Err(e) = crate::kazezygisk::apply_sepolicy() {
+    if let Err(e) = crate::kozygisk::apply_sepolicy() {
         warn!("late-load: apply builtin zygisk sepolicy failed: {e}");
     }
-    if let Err(e) = crate::kazezygisk::bootstrap() {
+    if let Err(e) = crate::kozygisk::bootstrap() {
         warn!("late-load: bootstrap builtin zygisk failed: {e}");
     }
     let wait = ScriptWait::Until(Instant::now() + defs::BOOT_STAGE_TIMEOUT);
@@ -169,15 +169,15 @@ pub fn run(
     }
 
     // 11. Execute only the selected metamodule provider's mount script.
-    if crate::kaze_mount::should_run_metamodule_mount()
-        && let Err(e) = crate::kaze_mount::run_metamodule_mount()
+    if crate::ko_mount::should_run_metamodule_mount()
+        && let Err(e) = crate::ko_mount::run_metamodule_mount()
     {
         warn!("execute metamodule mount failed: {e}");
     }
 
     // 12. Execute post-mount stage scripts using the same deadline
     init_event::run_stage("post-mount", wait);
-    if let Err(e) = crate::kazezygisk::rearm() {
+    if let Err(e) = crate::kozygisk::rearm() {
         warn!("late-load: rearm builtin zygisk failed: {e}");
     }
 

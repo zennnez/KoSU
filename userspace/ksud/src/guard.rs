@@ -1,8 +1,8 @@
-//! KazeGuard: pre-install audit for KernelSU modules.
+//! KoGuard: pre-install audit for KernelSU modules.
 //!
 //! Successor to OriginGuard. Instead of a deep static-analysis pass that tried to
 //! reconstruct every path a shell script could touch (and blocked perfectly normal
-//! modules for cleaning their own data directory), KazeGuard combines:
+//! modules for cleaning their own data directory), KoGuard combines:
 //!
 //! * a small, remotely updatable catalog of known-bad signatures, and
 //! * a handful of precise structural checks for the things that actually brick a
@@ -36,7 +36,7 @@ const REMOTE_CATALOG_URL: &str =
 const CATALOG_CACHE_PATH: &str = const_format::concatcp!(crate::defs::WORKING_DIR, "guard.json");
 
 #[cfg(target_os = "android")]
-const GUARD_CONFIG_MODULE: &str = "internal.kazeguard";
+const GUARD_CONFIG_MODULE: &str = "internal.koguard";
 #[cfg(target_os = "android")]
 const GUARD_CONFIG_KEY: &str = "enabled";
 
@@ -168,7 +168,7 @@ impl Report {
 pub struct GuardOptions {
     /// The user saw the findings and accepted them.
     pub confirmed: bool,
-    /// Skip KazeGuard entirely.
+    /// Skip KoGuard entirely.
     pub skip: bool,
     /// Override everything, including extreme findings.
     pub force: bool,
@@ -180,7 +180,7 @@ fn parse_catalog(bytes: &[u8]) -> Result<Catalog, serde_json::Error> {
 
 fn bundled_catalog() -> Catalog {
     parse_catalog(DEFAULT_CATALOG.as_bytes()).unwrap_or_else(|error| {
-        warn!("KazeGuard: bundled rule catalog is invalid: {error}");
+        warn!("KoGuard: bundled rule catalog is invalid: {error}");
         Catalog {
             version: 0,
             updated: String::new(),
@@ -644,7 +644,7 @@ fn scan_zip(zip_path: &Path) -> Result<Report> {
 #[cfg(target_os = "android")]
 fn print_report(report: &Report) {
     println!();
-    println!("KazeGuard pre-install audit");
+    println!("KoGuard pre-install audit");
     println!("===========================");
     if let Some(module_id) = &report.module_id {
         println!("Module: {module_id}");
@@ -708,30 +708,30 @@ pub fn enforce_install(zip: &str, options: GuardOptions) -> Result<()> {
     let report = match scan_zip(Path::new(zip)) {
         Ok(report) => report,
         Err(error) => {
-            warn!("KazeGuard: audit failed for {zip}: {error:#}");
-            println!("! KazeGuard could not audit this module: {error}");
+            warn!("KoGuard: audit failed for {zip}: {error:#}");
+            println!("! KoGuard could not audit this module: {error}");
             return Ok(());
         }
     };
 
     if report.findings.is_empty() {
-        println!("- KazeGuard: no risky patterns found");
+        println!("- KoGuard: no risky patterns found");
         return Ok(());
     }
 
     print_report(&report);
     if options.force {
-        println!("- KazeGuard: --force given, continuing");
+        println!("- KoGuard: --force given, continuing");
         return Ok(());
     }
     if options.confirmed {
-        println!("- KazeGuard: findings acknowledged, continuing");
+        println!("- KoGuard: findings acknowledged, continuing");
         return Ok(());
     }
     if report.blocks_unconfirmed() {
-        bail!("KazeGuard blocked this module. Re-run with --guard-confirmed if you trust it.");
+        bail!("KoGuard blocked this module. Re-run with --guard-confirmed if you trust it.");
     }
-    println!("- KazeGuard: warnings only, continuing");
+    println!("- KoGuard: warnings only, continuing");
     Ok(())
 }
 
@@ -797,7 +797,7 @@ pub fn update_catalog() -> Result<()> {
     std::fs::write(CATALOG_CACHE_PATH, &bytes)
         .with_context(|| format!("failed to write {CATALOG_CACHE_PATH}"))?;
     println!(
-        "Updated KazeGuard rules to version {} ({} rules, {})",
+        "Updated KoGuard rules to version {} ({} rules, {})",
         catalog.version,
         catalog.rules.len(),
         if catalog.updated.is_empty() {

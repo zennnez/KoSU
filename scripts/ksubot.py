@@ -83,8 +83,8 @@ else:
 DEBUG_LINK = "https://nightly.link/KazeSU/KazeSU/workflows/build-manager/dev/Manager-debug.zip"
 
 DISPLAY_TITLES = {
-    "manager": "KazeSU Manager",
-    "spoofed-manager": "KazeSU Manager · Spoofed",
+    "manager": "KoSU Manager",
+    "spoofed-manager": "KoSU Manager · Spoofed",
 }
 
 DEV_WARNING = (
@@ -93,7 +93,7 @@ DEV_WARNING = (
 )
 
 MAIN_UPDATED_MSG = """
-<b>KazeSU Manager · main updated</b>
+<b>KoSU Manager · main updated</b>
 Builds in this development topic may be out of date now. The latest main build is in the normal manager topic.
 """.strip()
 
@@ -135,7 +135,7 @@ def is_development_build() -> bool:
 
 
 def display_title(debug: bool = False) -> str:
-    base = DISPLAY_TITLES.get((TITLE or "").lower(), TITLE or "KazeSU Manager")
+    base = DISPLAY_TITLES.get((TITLE or "").lower(), TITLE or "KoSU Manager")
     return f"{base} · Debug" if debug else base
 
 
@@ -172,7 +172,7 @@ CHANGELOG_GROUPS = (
 )
 CHANGELOG_MAX_ENTRIES = 120
 CHANGELOG_CHUNK_LIMIT = 3800
-CHANGELOG_CONTINUED = "<b>KazeSU Manager · changelog · continued</b>"
+CHANGELOG_CONTINUED = "<b>KoSU Manager · changelog · continued</b>"
 
 
 def _git(*args):
@@ -240,7 +240,7 @@ def build_changelog_messages():
     entries = entries[:CHANGELOG_MAX_ENTRIES]
 
     header = [
-        "<b>KazeSU Manager · changelog</b>",
+        "<b>KoSU Manager · changelog</b>",
         (f"Since <code>{escape_telegram_html(base)}</code>" if base else "Full history")
         + f" · <a href=\"{RUN_URL}\">Workflow run</a>",
     ]

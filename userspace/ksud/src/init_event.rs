@@ -12,7 +12,7 @@ use std::{path::Path, time::Instant};
 
 /// Run a built-in Zygisk boot step. A failure is logged, never propagated: a broken
 /// built-in Zygisk must not abort the module stage.
-fn kazezygisk_step(step: &str, action: impl FnOnce() -> Result<()>) {
+fn kozygisk_step(step: &str, action: impl FnOnce() -> Result<()>) {
     if let Err(e) = action() {
         warn!("built-in Zygisk {step} failed: {e}");
     }
@@ -108,7 +108,7 @@ pub fn on_post_fs_data() -> Result<()> {
         warn!("load sepolicy.rule failed");
     }
 
-    if let Err(e) = crate::kazezygisk::apply_sepolicy() {
+    if let Err(e) = crate::kozygisk::apply_sepolicy() {
         warn!("apply builtin zygisk sepolicy failed: {e}");
     }
 
@@ -138,23 +138,23 @@ pub fn on_post_fs_data() -> Result<()> {
     }
 
     // Safe mode clears the guard; a latched engine stays off until the user clears it.
-    crate::kazezygisk::guard_on_boot_start();
+    crate::kozygisk::guard_on_boot_start();
 
     // A disabled built-in kept its files for the rest of the session so a running
     // monitor was not disturbed; this boot is where they go.
-    kazezygisk_step("cleanup", crate::kazezygisk::cleanup_disabled);
+    kozygisk_step("cleanup", crate::kozygisk::cleanup_disabled);
 
     // bootstrap built-in zygisk before module post-fs-data
-    kazezygisk_step("bootstrap", crate::kazezygisk::bootstrap);
+    kozygisk_step("bootstrap", crate::kozygisk::bootstrap);
 
     // execute metamodule post-fs-data script first (priority)
     if let Err(e) = metamodule::exec_stage_script("post-fs-data", wait) {
         warn!("exec metamodule post-fs-data script failed: {e}");
     }
 
-    // KazeMount runs exactly one selected provider before module scripts.
-    if let Err(e) = crate::kaze_mount::run_boot_pass() {
-        warn!("KazeMount boot pass failed: {e:#}");
+    // KoMount runs exactly one selected provider before module scripts.
+    if let Err(e) = crate::ko_mount::run_boot_pass() {
+        warn!("KoMount boot pass failed: {e:#}");
     }
 
     // exec modules post-fs-data scripts
@@ -174,8 +174,8 @@ pub fn on_post_fs_data() -> Result<()> {
     }
 
     // Only the selected metamodule provider reaches its mount script.
-    if crate::kaze_mount::should_run_metamodule_mount()
-        && let Err(e) = crate::kaze_mount::run_metamodule_mount()
+    if crate::ko_mount::should_run_metamodule_mount()
+        && let Err(e) = crate::ko_mount::run_metamodule_mount()
     {
         warn!("execute metamodule mount failed: {e}");
     }
@@ -250,7 +250,7 @@ pub fn on_services() {
     // Make sure the monitor survived post-fs-data, but do not talk to it: the zygote is
     // being started right now, and a `ctl rearm` would race the fork injection it is
     // already performing. The late attach belongs to boot completed.
-    kazezygisk_step("monitor", crate::kazezygisk::ensure_monitor);
+    kozygisk_step("monitor", crate::kozygisk::ensure_monitor);
     run_stage("service", ScriptWait::NoWait);
 }
 
@@ -266,11 +266,11 @@ pub fn on_boot_completed() {
     // Safety net for a full boot: if the post-fs-data monitor never armed, start one
     // and attach the zygote/system_server that are already running. Idempotent when
     // the early boot already injected them.
-    kazezygisk_step("arm", crate::kazezygisk::ensure_armed);
+    kozygisk_step("arm", crate::kozygisk::ensure_armed);
 
     // Record the receipt and count this completed boot for the guard. Runs after the
     // arm attempt so a late attach is not mistaken for a failure.
-    kazezygisk_step("health", crate::kazezygisk::guard_on_boot_completed);
+    kozygisk_step("health", crate::kozygisk::guard_on_boot_completed);
 
     crate::preinit::on_boot_completed();
 

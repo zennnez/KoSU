@@ -118,7 +118,7 @@
 
 /*
  * "native" aliases used by the old-kernel compat layer (compat/kernel_compat.h).
- * KazeSU does not yet decode 32-bit compat syscall frames on arm64, so these
+ * KoSU does not yet decode 32-bit compat syscall frames on arm64, so these
  * are the plain native slots; keeping the aliases lets the BakaSU-derived
  * ksyscall()/arch helpers compile unchanged.
  */

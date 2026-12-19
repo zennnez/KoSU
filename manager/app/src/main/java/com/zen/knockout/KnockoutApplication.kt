@@ -172,7 +172,7 @@ class KnockoutApplication : Application(), ViewModelStoreOwner {
                 .addInterceptor { block ->
                     block.proceed(
                         block.request().newBuilder()
-                            .header("User-Agent", "KazeSU/${BuildConfig.VERSION_CODE}")
+                            .header("User-Agent", "KoSU/${BuildConfig.VERSION_CODE}")
                             .header("Accept-Language", Locale.getDefault().toLanguageTag()).build()
                     )
                 }.build()

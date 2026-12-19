@@ -18,9 +18,9 @@ class ManagerUpdateRepositoryTest {
 
     @Test
     fun `selects matching ABI from nightly artifact`() {
-        val arm = entry("KazeSU_v1.0.0_35051-arm64-v8a-release.apk")
-        val x86 = entry("nested/KazeSU_v1.0.0_35051-x86_64-release.apk")
-        val universal = entry("KazeSU_v1.0.0_35051-universal-release.apk")
+        val arm = entry("KoSU_v1.0.0_35051-arm64-v8a-release.apk")
+        val x86 = entry("nested/KoSU_v1.0.0_35051-x86_64-release.apk")
+        val universal = entry("KoSU_v1.0.0_35051-universal-release.apk")
 
         assertEquals(arm, repository.findNightlyApkEntry(listOf(universal, arm), 35051, "arm64-v8a"))
         assertEquals(x86, repository.findNightlyApkEntry(listOf(arm, x86), 35051, "x86_64"))
@@ -31,8 +31,8 @@ class ManagerUpdateRepositoryTest {
     fun `rejects unrelated or incorrectly versioned APKs`() {
         val entries = listOf(
             entry("OriginSU_v1_35051-arm64-v8a-release.apk"),
-            entry("KazeSU_v1.0.0_35050-arm64-v8a-release.apk"),
-            entry("KazeSU_v1.0.0_35051-arm64-v8a-debug.apk"),
+            entry("KoSU_v1.0.0_35050-arm64-v8a-release.apk"),
+            entry("KoSU_v1.0.0_35051-arm64-v8a-debug.apk"),
         )
         assertNull(repository.findNightlyApkEntry(entries, 35051, "arm64-v8a"))
     }

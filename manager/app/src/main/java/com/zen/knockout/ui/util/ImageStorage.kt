@@ -821,10 +821,10 @@ object ImageStorage {
         hasCardBackground: Boolean,
         stickerCount: Int,
     ): String = when {
-        listOf(hasBackground, hasCardBackground).count { it } + stickerCount > 1 -> "KazeSU-images.zip"
-        hasBackground -> "KazeSU-background.png"
-        hasCardBackground -> "KazeSU-home-card.png"
-        stickerCount > 0 -> "KazeSU-sticker.png"
-        else -> "KazeSU-images.zip"
+        listOf(hasBackground, hasCardBackground).count { it } + stickerCount > 1 -> "KoSU-images.zip"
+        hasBackground -> "KoSU-background.png"
+        hasCardBackground -> "KoSU-home-card.png"
+        stickerCount > 0 -> "KoSU-sticker.png"
+        else -> "KoSU-images.zip"
     }
 }

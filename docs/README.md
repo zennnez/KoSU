@@ -1,21 +1,25 @@
-# KazeSU
-<img align='right' src='KazeSU-mini.png' width='220px' alt="KazeSU logo">
+# KoSU
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="KoSU-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="KoSU-light.png">
+  <img align='right' src='KoSU-light.png' width='140px' alt="KoSU logo">
+</picture>
 
 **English** [简体中文](./zh/README.md) |
 
 A kernel-based root solution for Android, evolved from [`tiann/KernelSU`](https://github.com/tiann/KernelSU) with some interesting changes added.
 
-[![Latest Release](https://img.shields.io/github/v/release/KazeSU/KazeSU?label=Release&logo=github)](https://github.com/KazeSU/KazeSU/releases/latest)
-[![Channel](https://img.shields.io/badge/Follow-Telegram-blue.svg?logo=telegram)](https://t.me/KazeKSU)
+[![Latest Release](https://img.shields.io/github/v/release/zennnez/KoSU?label=Release&logo=github)](https://github.com/zennnez/KoSU/releases/latest)
+[![Channel](https://img.shields.io/badge/Follow-Telegram-blue.svg?logo=telegram)](https://t.me/kokernel)
 [![License: GPL 3.0 or later](https://img.shields.io/badge/License-GPL%203.0%20or%20later-orange.svg?logo=gnu)](https://www.gnu.org/licenses/gpl-3.0.html)
-[![GitHub License](https://img.shields.io/github/license/KazeSU/KazeSU?logo=gnu)](/LICENSE)
+[![GitHub License](https://img.shields.io/github/license/zennnez/KoSU?logo=gnu)](/LICENSE)
 
 ## Features
 
 1. Kernel-based `su` and permission management.
 2. [App Profile](https://sukisu.org/guide/app-profile): keep root access in a cage.
 3. KPM support.
-4. KazeZygisk — a built-in Zygisk engine, so no separate Zygisk module is needed; running status is shown right on the home screen.
+4. KoZygisk — a built-in Zygisk engine, so no separate Zygisk module is needed; running status is shown right on the home screen.
 5. Theme Store: browse, install and submit themes, with multi-source mirrors, author authorization and review.
 6. Kernel Extension Center: CPU/vvar spoofing, AVC log spoofing, version spoofing, SUSFS and mount view hiding — all in one place.
 7. Built-in SUSFS management tools with one-tap root hiding configuration.
@@ -23,12 +27,12 @@ A kernel-based root solution for Android, evolved from [`tiann/KernelSU`](https:
 
 ## Compatibility
 
-- KazeSU supports GKI 2.0 devices (kernel version 5.10 and above).
+- KoSU supports GKI 2.0 devices (kernel version 5.10 and above).
 - Older kernels are also compatible (minimum 4.14+), but you need to compile the kernel yourself.
 - With additional backports, 3.x kernels (3.4–3.18) can be supported.
 - Currently supported architectures: `arm64-v8a`, `armeabi-v7a (bare)`, `X86_64`, `riscv64`.
 - **Note**: This project has evolved independently since forking from `tiann/KernelSU`; compatibility is based on testing in this repository and no longer equals the official KernelSU support scope.
-- Community kernels that already integrate KazeSU are listed on the [unofficial supported devices](https://kazesu.github.io/guide/unofficial-devices) page.
+- Community kernels that already integrate KoSU are listed on the [unofficial supported devices](https://zennnez.github.io/KoSU/guide/unofficial-devices) page.
 
 ## Kernel Compatibility Status
 
@@ -65,7 +69,7 @@ Developed based on [KernelPatch](https://github.com/bmax121/KernelPatch), with f
 
 ## Contributing Translations
 
-To translate KazeSU into your language, or improve existing translations, please use [Weblate](https://hosted.weblate.org/projects/sukisu-ultra/).
+To translate KoSU into your language, or improve existing translations, please use [Weblate](https://hosted.weblate.org/projects/sukisu-ultra/).
 
 <a href="https://hosted.weblate.org/engage/sukisu-ultra/"><img src="https://hosted.weblate.org/widget/sukisu-ultra/multi-auto.svg" alt="Translation status"></a>
 
@@ -99,10 +103,10 @@ To translate KazeSU into your language, or improve existing translations, please
 - [/xxksu](https://github.com/backslashxx/KernelSU): reference for kernel compatibility support
 - [susfs](https://gitlab.com/simonpunk/susfs4ksu): KernelSU addon with hiding kernel patches and userspace modules
 - [KernelPatch](https://github.com/bmax121/KernelPatch): KernelPatch is a key part of the kernel module implementation in APatch
-- KazeZygisk: built-in Zygisk engine, forked from NyaZygisk/BuiltZygisk and
+- KoZygisk: built-in Zygisk engine, forked from NyaZygisk/BuiltZygisk and
   incorporating ideas from YukiSU and FinaSU.
 
-PRs are welcome; for translations please go to [Weblate](https://hosted.weblate.org/projects/sukisu-ultra/); for issue reports please open an [Issue](https://github.com/KazeSU/KazeSU/issues).
+PRs are welcome; for translations please go to [Weblate](https://hosted.weblate.org/projects/sukisu-ultra/); for issue reports please open an [Issue](https://github.com/zennnez/KoSU/issues).
 
 <details>
 <summary>KernelSU acknowledgements</summary>

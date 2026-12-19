@@ -72,7 +72,7 @@ if [[ "$mode" == "main-updated" ]]; then
     exit 0
   fi
 
-  send_message "<b>KazeSU Manager · main updated</b>
+  send_message "<b>KoSU Manager · main updated</b>
 Builds in this development topic may be out of date now. The latest main build is in the normal manager topic."
   echo "[+] main-updated notice sent to topic ${MESSAGE_THREAD_ID}"
   exit 0
@@ -167,7 +167,7 @@ if (( skipped > 0 )); then
   body+=("…and ${skipped} more commits")
 fi
 
-header=("<b>KazeSU Manager · changelog</b>")
+header=("<b>KoSU Manager · changelog</b>")
 if [[ -n "$base" ]]; then
   header+=("Since <code>$(html_escape "$base")</code>")
 else
@@ -186,7 +186,7 @@ for line in "${body[@]}"; do
   candidate="$(printf '%s\n' "${chunk[@]}" "$line")"
   if (( ${#candidate} > 3800 && ${#chunk[@]} > keep )); then
     messages+=("$(printf '%s\n' "${chunk[@]}")")
-    chunk=("<b>KazeSU Manager · changelog · continued</b>" "")
+    chunk=("<b>KoSU Manager · changelog · continued</b>" "")
     keep="${#chunk[@]}"
   fi
   chunk+=("$line")

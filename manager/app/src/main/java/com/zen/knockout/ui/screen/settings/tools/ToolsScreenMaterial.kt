@@ -114,8 +114,8 @@ fun ToolsMaterial(
                         onUpdate = actions.onGuardUpdate,
                     )
 
-                    KazeMountSectionMaterial(
-                        onOpen = actions.onOpenKazeMount
+                    KoMountSectionMaterial(
+                        onOpen = actions.onOpenKoMount
                     )
 
                     KernelModulesSectionMaterial(
@@ -290,19 +290,19 @@ private fun GuardSectionMaterial(
 }
 
 @Composable
-private fun KazeMountSectionMaterial(
+private fun KoMountSectionMaterial(
     onOpen: () -> Unit,
 ) {
     SegmentedColumn(
         modifier = Modifier.padding(top = 12.dp),
         content = listOf({
             SegmentedListItem(
-                headlineContent = { Text(stringResource(R.string.kaze_mount_title)) },
-                supportingContent = { Text(stringResource(R.string.kaze_mount_tools_summary)) },
+                headlineContent = { Text(stringResource(R.string.ko_mount_title)) },
+                supportingContent = { Text(stringResource(R.string.ko_mount_tools_summary)) },
                 leadingContent = {
                     IconTile(
                         Icons.Rounded.RestartAlt,
-                        stringResource(R.string.kaze_mount_title),
+                        stringResource(R.string.ko_mount_title),
                     )
                 },
                 onClick = onOpen,

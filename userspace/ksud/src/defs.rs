@@ -69,14 +69,14 @@ mod android {
     pub const METAMODULE_METAINSTALL_SCRIPT: &str = "metainstall.sh";
     pub const METAMODULE_METAUNINSTALL_SCRIPT: &str = "metauninstall.sh";
 
-    /// Scratch directory shared by KazeMount's overlay and bind staging engines.
-    pub const KAZE_MOUNT_WORK_DIR: &str = concatcp!(WORKING_DIR, "kaze_mount/");
+    /// Scratch directory shared by KoMount's overlay and bind staging engines.
+    pub const KO_MOUNT_WORK_DIR: &str = concatcp!(WORKING_DIR, "ko_mount/");
 
     /// Kagami provider mount journal. Entries are scoped to one boot and carry
     /// the mount id so teardown never detaches a recycled path.
-    pub const KAZE_MOUNT_KAGAMI_JOURNAL: &str = concatcp!(WORKING_DIR, "kaze_mount/kagami_mounts");
+    pub const KO_MOUNT_KAGAMI_JOURNAL: &str = concatcp!(WORKING_DIR, "ko_mount/kagami_mounts");
 
-    // KazeMount provider selection and runtime records. The paths intentionally
+    // KoMount provider selection and runtime records. The paths intentionally
     // match OriginMount so upgrades retain the selected provider and diagnostics.
     /// Selected provider: `auto`, `overlay`, `bind`, `kagami`, `metamodule`,
     /// `zeromount`, `nomount`, or `off`.
@@ -106,22 +106,22 @@ mod android {
     /// mount or merge this file into /system/etc/hosts.
     pub const HOSTS_FILE: &str = concatcp!(WORKING_DIR, "hosts");
 
-    pub const KAZEZYGISK_FLAG: &str = concatcp!(WORKING_DIR, ".dzg");
+    pub const KOZYGISK_FLAG: &str = concatcp!(WORKING_DIR, ".dzg");
     /// Flag used by the NyaZygisk-backed built-in. Renamed in place on the first
-    /// KazeZygisk start so an upgrade does not silently turn Zygisk off.
-    pub const LEGACY_KAZEZYGISK_FLAG: &str = concatcp!(WORKING_DIR, ".builtin_zygisk");
+    /// KoZygisk start so an upgrade does not silently turn Zygisk off.
+    pub const LEGACY_KOZYGISK_FLAG: &str = concatcp!(WORKING_DIR, ".builtin_zygisk");
     /// Where ksud stages the built-in Zygisk binaries and its `module.prop`,
     /// the role `$MODDIR` plays for the standalone module.
-    pub const KAZEZYGISK_DIR: &str = concatcp!(WORKING_DIR, "dzg/");
+    pub const KOZYGISK_DIR: &str = concatcp!(WORKING_DIR, "dzg/");
     /// Staging directory the NyaZygisk-backed built-in used. Removed after the
     /// monitor it may still belong to has exited.
-    pub const LEGACY_KAZEZYGISK_DIR: &str = concatcp!(WORKING_DIR, "zygisk/");
+    pub const LEGACY_KOZYGISK_DIR: &str = concatcp!(WORKING_DIR, "zygisk/");
     /// The directory the tracer, daemon and injected library use at runtime.
-    /// Must match `workDirectory` in KazeZygisk's build.gradle.kts.
-    pub const KAZEZYGISK_WORK_DIR: &str = "/data/system/kazezygisk";
+    /// Must match `workDirectory` in KoZygisk's build.gradle.kts.
+    pub const KOZYGISK_WORK_DIR: &str = "/data/system/kazezygisk";
     /// Work directory of the NyaZygisk-backed built-in, kept only for migration
     /// and cleanup.
-    pub const LEGACY_KAZEZYGISK_WORK_DIR: &str = "/data/system/nyazygisk";
+    pub const LEGACY_KOZYGISK_WORK_DIR: &str = "/data/system/nyazygisk";
 }
 
 #[allow(unused)]

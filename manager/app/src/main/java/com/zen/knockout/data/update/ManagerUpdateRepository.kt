@@ -36,7 +36,7 @@ class ManagerUpdateRepository(
         .callTimeout(8, TimeUnit.SECONDS)
         .build()
     private val managerApkPattern = Regex(
-        "^KazeSU_(.+)_(\\d+)-(arm64-v8a|armeabi-v7a|x86_64|riscv64|universal)-release\\.apk$"
+        "^KoSU_(.+)_(\\d+)-(arm64-v8a|armeabi-v7a|x86_64|riscv64|universal)-release\\.apk$"
     )
     private val commitCountLinkPattern = Regex("""[?&]page=(\d+)>; rel="last"""")
 
@@ -148,7 +148,7 @@ class ManagerUpdateRepository(
             versionCode = versionCode,
             versionName = displayName,
             abi = preferredAbi,
-            fileName = (if (variant == ManagerVariant.SPOOFED) "KazeSU-Spoofed_" else "KazeSU_") +
+            fileName = (if (variant == ManagerVariant.SPOOFED) "KoSU-Spoofed_" else "KoSU_") +
                 "${headSha.take(SHORT_SHA_LENGTH)}_$versionCode-$preferredAbi-release.apk",
             source = ManagerApkSource.NightlyArtifact(
                 url = "https://nightly.link/$REPOSITORY/actions/runs/$runId/$artifact.zip",
@@ -201,7 +201,7 @@ class ManagerUpdateRepository(
         .url(url)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
-        .header("User-Agent", "KazeSU-Manager/${BuildConfig.VERSION_NAME}")
+        .header("User-Agent", "KoSU-Manager/${BuildConfig.VERSION_NAME}")
         .build()
 
     internal fun parseCommitCount(linkHeader: String?): Int? =

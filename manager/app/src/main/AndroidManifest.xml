@@ -173,7 +173,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- 切换图标：KazeSU 标志 -->
+        <!-- 切换图标：KoSU 标志 -->
         <activity-alias
             android:name=".ui.MainActivityAliasLogo"
             android:targetActivity=".ui.MainActivity"
@@ -187,7 +187,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- 切换图标：KazeSU 线稿 -->
+        <!-- 切换图标：KoSU 线稿 -->
         <activity-alias
             android:name=".ui.MainActivityAliasZako"
             android:targetActivity=".ui.MainActivity"

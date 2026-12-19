@@ -36,7 +36,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
 
 /**
- * Home hero card for KazeTune. Tapping opens the tuning page when root is
+ * Home hero card for KoTune. Tapping opens the tuning page when root is
  * available; otherwise the preview is dimmed and tapping routes to the
  * installer, matching the locked teaser used by the legacy OriginTune card.
  */
@@ -88,7 +88,7 @@ private fun TuneHeroCardMaterial(
                     )
                 }
                 Icon(
-                    painter = painterResource(R.drawable.ic_kazesu_leaf),
+                    painter = painterResource(R.drawable.ic_ko_punch),
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
@@ -136,7 +136,7 @@ private fun TuneHeroCardMiuix(
                 )
             }
             Image(
-                painter = painterResource(R.drawable.ic_kazesu_leaf),
+                painter = painterResource(R.drawable.ic_ko_punch),
                 contentDescription = null,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)

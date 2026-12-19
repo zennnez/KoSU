@@ -173,7 +173,7 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
-    data object KazeMount: Route
+    data object KoMount: Route
 
     @Parcelize
     @Serializable

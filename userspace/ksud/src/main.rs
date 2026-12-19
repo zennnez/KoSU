@@ -38,9 +38,9 @@ mod hot_install;
 #[cfg(target_os = "android")]
 mod init_event;
 #[cfg(target_os = "android")]
-mod kaze_mount;
+mod ko_mount;
 #[cfg(target_os = "android")]
-pub mod kazezygisk;
+pub mod kozygisk;
 #[cfg(target_arch = "aarch64")]
 mod kpm;
 #[cfg(target_os = "android")]

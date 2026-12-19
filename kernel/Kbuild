@@ -292,7 +292,7 @@ KSU_PACKAGE_NAME ?= com.zen.knockout
 else
 KSU_PACKAGE_NAME ?= com.zen.knockout.pr
 endif
-# KazeSU manager signing certificate. The manager APK is signed with the
+# KoSU manager signing certificate. The manager APK is signed with the
 # OriginSU keystore, so the kernel has to pin that certificate; with the old
 # SukiSU hash the module loaded fine but is_manager_apk() always returned false
 # and the manager reported "Not installed". Override either value to pin a

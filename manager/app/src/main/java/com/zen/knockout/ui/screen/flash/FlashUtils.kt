@@ -292,7 +292,7 @@ fun saveLog(
             val date = format.format(Date())
             val file = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "KazeSU_install_log_${date}.log"
+                "KoSU_install_log_${date}.log"
             )
             file.writeText(logContent.toString())
             showMessage("Log saved to ${file.absolutePath}")
@@ -303,7 +303,7 @@ fun saveLog(
 private const val JAILBREAK_WARNING_COUNTDOWN = 10
 
 @Composable
-fun KazeGuardReviewDialog(
+fun KoGuardReviewDialog(
     reports: List<GuardReport>,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit

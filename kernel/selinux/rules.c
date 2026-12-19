@@ -258,7 +258,7 @@ void apply_kernelsu_rules()
     db = &pol->policydb;
 
     /*
-     * Stealth: keep the policy generation stable across KazeSU's runtime
+     * Stealth: keep the policy generation stable across KoSU's runtime
      * edits. Bumping latest_granting would make the AV decision seqno
      * returned through /sys/fs/selinux/access advance past the boot value,
      * which fingerprint detectors read as "Non-initial avdSeqNo" and flag as
@@ -706,7 +706,7 @@ int handle_sepolicy(void __user *user_data, u64 data_len)
         goto out_drop_new_policy;
 
     /*
-     * Stealth: keep the policy generation stable across KazeSU's runtime
+     * Stealth: keep the policy generation stable across KoSU's runtime
      * edits. Bumping latest_granting would make the AV decision seqno
      * returned through /sys/fs/selinux/access advance past the boot value,
      * which fingerprint detectors read as "Non-initial avdSeqNo" and flag as

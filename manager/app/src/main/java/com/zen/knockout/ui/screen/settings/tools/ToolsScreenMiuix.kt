@@ -137,8 +137,8 @@ fun ToolsMiuix(
                         onUpdate = actions.onGuardUpdate,
                     )
 
-                    KazeMountSectionMiuix(
-                        onOpen = actions.onOpenKazeMount
+                    KoMountSectionMiuix(
+                        onOpen = actions.onOpenKoMount
                     )
 
                     KernelModulesSectionMiuix(
@@ -318,7 +318,7 @@ private fun BootloopRescuedCardMiuix(
 }
 
 @Composable
-private fun KazeMountSectionMiuix(
+private fun KoMountSectionMiuix(
     onOpen: () -> Unit,
 ) {
     AppCard(
@@ -327,13 +327,13 @@ private fun KazeMountSectionMiuix(
             .fillMaxWidth(),
     ) {
         ArrowPreference(
-            title = stringResource(R.string.kaze_mount_title),
-            summary = stringResource(R.string.kaze_mount_tools_summary),
+            title = stringResource(R.string.ko_mount_title),
+            summary = stringResource(R.string.ko_mount_tools_summary),
             startAction = {
                 Icon(
                     imageVector = Icons.Rounded.RestartAlt,
                     modifier = Modifier.padding(end = 6.dp),
-                    contentDescription = stringResource(R.string.kaze_mount_title),
+                    contentDescription = stringResource(R.string.ko_mount_title),
                     tint = colorScheme.onBackground
                 )
             },

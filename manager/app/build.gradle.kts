@@ -26,7 +26,7 @@ val managerVersionName = rootProject.extra["managerVersionName"] as String
 
 val isPrBuild = project.findProperty("IS_PR_BUILD")?.toString()?.toBoolean() ?: false
 val defaultManagerPackageName = if (isPrBuild) "com.zen.knockout.pr" else "com.zen.knockout"
-val defaultManagerName = if (isPrBuild) "KO PR" else "KO"
+val defaultManagerName = if (isPrBuild) "KoSU PR" else "KoSU"
 val managerPackageName = project.findProperty("KSU_PACKAGE_NAME")?.toString() ?: defaultManagerPackageName
 val managerName = project.findProperty("KSU_NAME")?.toString() ?: defaultManagerName
 
@@ -356,7 +356,7 @@ val downloadKpmTools = tasks.register("downloadKpmTools") {
                     connection.connectTimeout = 10_000
                     connection.readTimeout = 20_000
                     connection.useCaches = false
-                    connection.setRequestProperty("User-Agent", "KazeSU-Manager-build")
+                    connection.setRequestProperty("User-Agent", "KoSU-Manager-build")
                     check(connection.responseCode == HttpURLConnection.HTTP_OK) {
                         "HTTP ${connection.responseCode}"
                     }

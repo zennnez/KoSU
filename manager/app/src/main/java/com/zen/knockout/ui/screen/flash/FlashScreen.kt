@@ -50,7 +50,7 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
     var flashingEnabled by rememberSaveable {
         mutableStateOf(!needJailbreakWarning && flashIt !is FlashIt.FlashModules)
     }
-    // KazeGuard review runs once per FlashModules navigation, before anything installs.
+    // KoGuard review runs once per FlashModules navigation, before anything installs.
     var guardReports by remember { mutableStateOf<List<GuardReport>>(emptyList()) }
     var guardReviewed by remember { mutableStateOf(flashIt !is FlashIt.FlashModules) }
     var guardConfirmed by remember { mutableStateOf(false) }
@@ -120,7 +120,7 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
     }
 
     if (guardReports.isNotEmpty()) {
-        KazeGuardReviewDialog(
+        KoGuardReviewDialog(
             reports = guardReports,
             onConfirm = {
                 guardConfirmed = true

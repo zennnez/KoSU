@@ -1,21 +1,25 @@
-# KazeSU
-<img align='right' src='KazeSU-mini.png' width='220px' alt="KazeSU logo">
+# KoSU
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="KoSU-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="KoSU-light.png">
+  <img align='right' src='KoSU-light.png' width='140px' alt="KoSU logo">
+</picture>
 
 **简体中文** [English](.././README.md) |
 
 一个 Android 上基于内核的 root 方案，由 [`tiann/KernelSU`](https://github.com/tiann/KernelSU) 进化而来，添加了一些有趣的变更。
 
-[![最新发行](https://img.shields.io/github/v/release/KazeSU/KazeSU?label=Release&logo=github)](https://github.com/KazeSU/KazeSU/releases/latest)
-[![频道](https://img.shields.io/badge/Follow-Telegram-blue.svg?logo=telegram)](https://t.me/KazeKSU)
+[![最新发行](https://img.shields.io/github/v/release/zennnez/KoSU?label=Release&logo=github)](https://github.com/zennnez/KoSU/releases/latest)
+[![频道](https://img.shields.io/badge/Follow-Telegram-blue.svg?logo=telegram)](https://t.me/kokernel)
 [![协议: GPL 3.0 or later](https://img.shields.io/badge/License-GPL%203.0%20or%20later-orange.svg?logo=gnu)](https://www.gnu.org/licenses/gpl-3.0.html)
-[![GitHub 协议](https://img.shields.io/github/license/KazeSU/KazeSU?logo=gnu)](/LICENSE)
+[![GitHub 协议](https://img.shields.io/github/license/zennnez/KoSU?logo=gnu)](/LICENSE)
 
 ## 特性
 
 1. 基于内核的 `su` 和权限管理。
 2. [App Profile](https://sukisu.org/zh/guide/app-profile)：把 Root 权限关进笼子里。
 3. KPM 支持。
-4. KazeZygisk 内置 Zygisk 引擎，无需另装 Zygisk 模块，首页直接显示运行状态。
+4. KoZygisk 内置 Zygisk 引擎，无需另装 Zygisk 模块，首页直接显示运行状态。
 5. 主题商店：浏览、安装、投稿主题，支持多来源镜像、作者授权与审核。
 6. 内核扩展中心：CPU/vvar 伪装、AVC 日志伪装、版本伪装、SUSFS 与挂载视图隐藏，集中在一个入口。
 7. 内置 SUSFS 管理工具，支持一键配置 Root 隐藏。
@@ -23,12 +27,12 @@
 
 ## 兼容状态
 
-- KazeSU 支持 GKI 2.0 设备（内核版本 5.10 以上）。
+- KoSU 支持 GKI 2.0 设备（内核版本 5.10 以上）。
 - 旧内核也可兼容（最低 4.14+），但需要自行编译内核。
 - 通过更多反向移植，可支持 3.x 内核（3.4–3.18）。
 - 目前支持架构：`arm64-v8a`、`armeabi-v7a (bare)`、`X86_64`、`riscv64`。
 - **注意**：本项目自 `tiann/KernelSU` 分叉后独立演进，兼容性以本仓库实测为准，不再等同于 KernelSU 官方支持范围。
-- 已集成 KazeSU 的社区内核列在[非官方支持设备](https://kazesu.github.io/zh-Hans/guide/unofficial-devices)页面。
+- 已集成 KoSU 的社区内核列在[非官方支持设备](https://zennnez.github.io/KoSU/zh-Hans/guide/unofficial-devices)页面。
 
 ## 内核兼容性状态
 
@@ -65,7 +69,7 @@
 
 ## 参与翻译
 
-要将 KazeSU 翻译成您的语言，或完善现有的翻译，请使用 [Weblate](https://hosted.weblate.org/projects/sukisu-ultra/)。
+要将 KoSU 翻译成您的语言，或完善现有的翻译，请使用 [Weblate](https://hosted.weblate.org/projects/sukisu-ultra/)。
 
 <a href="https://hosted.weblate.org/engage/sukisu-ultra/"><img src="https://hosted.weblate.org/widget/sukisu-ultra/multi-auto.svg" alt="翻译状态"></a>
 
@@ -99,9 +103,9 @@
 - [/xxksu](https://github.com/backslashxx/KernelSU) 内核兼容性支持参考
 - [susfs](https://gitlab.com/simonpunk/susfs4ksu)：隐藏内核补丁以及用户空间模组的 KernelSU 附件
 - [KernelPatch](https://github.com/bmax121/KernelPatch)：KernelPatch 是内核模块 APatch 实现的关键部分
-- KazeZygisk：内置 Zygisk 引擎，派生自 NyaZygisk/BuiltZygisk，并融合 YukiSU 与 FinaSU 的思路。
+- KoZygisk：内置 Zygisk 引擎，派生自 NyaZygisk/BuiltZygisk，并融合 YukiSU 与 FinaSU 的思路。
 
-欢迎提交 PR；翻译请前往 [Weblate](https://hosted.weblate.org/projects/sukisu-ultra/)；问题反馈请开 [Issue](https://github.com/KazeSU/KazeSU/issues)。
+欢迎提交 PR；翻译请前往 [Weblate](https://hosted.weblate.org/projects/sukisu-ultra/)；问题反馈请开 [Issue](https://github.com/zennnez/KoSU/issues)。
 
 <details>
 <summary>KernelSU 的鸣谢</summary>

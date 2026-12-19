@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * KazeGuard pre-install audit: the enabled flag and the remote rule catalog
+ * KoGuard pre-install audit: the enabled flag and the remote rule catalog
  * live in ksud, so the manager only forwards commands.
  */
 class GuardRepository {
@@ -23,7 +23,7 @@ class GuardRepository {
                 ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} module guard status")
             }.trim()
         }.onFailure {
-            Log.w(TAG, "read KazeGuard status failed", it)
+            Log.w(TAG, "read KoGuard status failed", it)
         }.getOrDefault("Enabled").equals("Enabled", ignoreCase = true)
     }
 

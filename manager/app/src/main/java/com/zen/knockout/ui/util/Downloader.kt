@@ -77,7 +77,7 @@ private fun checkReleaseVersion(endpoint: String, isCi: Boolean): LatestVersionI
                     ?.groupValues?.get(1)?.toLongOrNull() ?: return LatestVersionInfo()
                 val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: return LatestVersionInfo()
                 val apkPattern = Regex(
-                    """^KazeSU_.+_${versionCode}-${Regex.escape(abi)}-release\.apk$"""
+                    """^KoSU_.+_${versionCode}-${Regex.escape(abi)}-release\.apk$"""
                 )
                 val apk = (0 until assets.length()).asSequence()
                     .mapNotNull { assets.optJSONObject(it) }
@@ -92,8 +92,8 @@ private fun checkReleaseVersion(endpoint: String, isCi: Boolean): LatestVersionI
                 return LatestVersionInfo(versionCode, downloadUrl, changelog)
             }
             val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: return LatestVersionInfo()
-            val archPattern = Regex("""^KazeSU_v(.+?)_(\d+)-${Regex.escape(abi)}-release\.apk$""")
-            val universalPattern = Regex("""^KazeSU_v(.+?)_(\d+)-release\.apk$""")
+            val archPattern = Regex("""^KoSU_v(.+?)_(\d+)-${Regex.escape(abi)}-release\.apk$""")
+            val universalPattern = Regex("""^KoSU_v(.+?)_(\d+)-release\.apk$""")
             val apkAssets = (0 until assets.length()).map { assets.getJSONObject(it) }
             // Prefer the device-specific asset, falling back to an actual universal APK only.
             for (pattern in listOf(archPattern, universalPattern)) {

@@ -2,7 +2,7 @@
  * Built-in LSM hooks for manual-hook mode.
  *
  * Adapted from BakaSU (https://github.com/Baka-SU/BakaSU),
- * kernel/hook/lsm_hooks.c.  KazeSU's tracepoint build does not use these;
+ * kernel/hook/lsm_hooks.c.  KoSU's tracepoint build does not use these;
  * they are only compiled when CONFIG_KSU_MANUAL_HOOK is selected and replace
  * the kernel-source patches for setresuid and init.rc reads.  Kernels older
  * than 4.2 have no security_add_hooks(), so those call sites must be patched

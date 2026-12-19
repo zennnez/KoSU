@@ -118,7 +118,7 @@ import com.zen.knockout.ui.screen.executemoduleaction.ExecuteModuleActionScreen
 import com.zen.knockout.ui.screen.flash.FlashScreen
 import com.zen.knockout.ui.screen.home.HomePager
 import com.zen.knockout.ui.screen.install.InstallScreen
-import com.zen.knockout.ui.screen.kazemount.KazeMountScreen
+import com.zen.knockout.ui.screen.komount.KoMountScreen
 import com.zen.knockout.ui.screen.kernelmodules.KernelModulesScreen
 import com.zen.knockout.ui.screen.kpm.KpmScreen
 import com.zen.knockout.ui.screen.module.ModulePager
@@ -423,7 +423,7 @@ class MainActivity : ComponentActivity() {
                                 entry<Route.Kpm>(swipeDismiss = swipeDismiss)  { KpmScreen() }
                                 entry<Route.SuSFS>(swipeDismiss = swipeDismiss)  { key -> SuSFSScreen(key.tab) }
                                 entry<Route.Tool>(swipeDismiss = swipeDismiss)  { ToolsScreen() }
-                                entry<Route.KazeMount>(swipeDismiss = swipeDismiss) { KazeMountScreen() }
+                                entry<Route.KoMount>(swipeDismiss = swipeDismiss) { KoMountScreen() }
                                 entry<Route.UmountManager>(swipeDismiss = swipeDismiss)  { UmountManagerScreen() }
                                 entry<Route.KernelModules>(swipeDismiss = swipeDismiss)  { KernelModulesScreen() }
                                 entry<Route.DynamicManagers>(swipeDismiss = swipeDismiss) { DynamicManagersScreen() }

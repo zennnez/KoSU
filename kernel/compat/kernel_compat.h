@@ -7,7 +7,7 @@
  * Adapted from BakaSU (https://github.com/Baka-SU/BakaSU), kernel/compat/,
  * which in turn carries the KernelSU / backslashxx compatibility work.  The
  * checks that feed the KSU_COMPAT_* / KSU_OPTIONAL_* macros live in
- * tools/kernel_compat.mk.  KazeSU-specific changes are limited to wiring the
+ * tools/kernel_compat.mk.  KoSU-specific changes are limited to wiring the
  * helpers into this tree's syscall hooks.
  *
  * SPDX-License-Identifier: GPL-2.0-only

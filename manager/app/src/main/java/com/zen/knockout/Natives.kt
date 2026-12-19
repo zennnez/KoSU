@@ -173,7 +173,7 @@ object Natives {
         external get
 
     /**
-     * Root through some other means, no KazeSU kernel. Kernel calls just return defaults here,
+     * Root through some other means, no KoSU kernel. Kernel calls just return defaults here,
      * so the pages can be opened and browsed.
      */
     fun isPreviewMode(): Boolean = !isManager && rootAvailable()

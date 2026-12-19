@@ -27,7 +27,7 @@ choice
 	default KSU_TRACEPOINT_HOOK if KPROBES
 	default KSU_MANUAL_HOOK
 	help
-	  Choose how KazeSU intercepts the syscalls it needs.
+	  Choose how KoSU intercepts the syscalls it needs.
 
 config KSU_TRACEPOINT_HOOK
 	bool "Tracepoint syscall redirect (GKI 2.0, 5.10+)"
@@ -100,11 +100,11 @@ config KSU_MANUAL_SU
       Use manual su and authorize the corresponding command line and application via prctl
 
 config KPM
-    bool "Enable KazeSU KPM"
+    bool "Enable KoSU KPM"
     depends on KSU && 64BIT
     default n
     help
-      Enabling this option will activate the KPM feature of KazeSU.
+      Enabling this option will activate the KPM feature of KoSU.
       This option is suitable for scenarios where you need to force KPM to be enabled.
       but it may affect system stability.
     select KALLSYMS
@@ -136,7 +136,7 @@ config KSU_X86_PATCH_SYSCALL_DISPATCHER
 	  replacement for a kernel source code patch, and is useful for x86_64 LKM mode.
 
 config KSU_STEALTH
-	bool "KazeSU stealth mode"
+	bool "KoSU stealth mode"
 	depends on KSU
 	default y
 	help
@@ -147,7 +147,7 @@ config KSU_STEALTH
 	  /data/adb/ko/stealth and reloaded on POST_FS_DATA.
 
 config KSU_KPROBES_HIDE
-	bool "KazeSU KPROBES hook hiding (experimental, default off)"
+	bool "KoSU KPROBES hook hiding (experimental, default off)"
 	depends on KSU
 	default n
 	help

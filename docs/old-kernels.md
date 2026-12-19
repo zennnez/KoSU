@@ -1,6 +1,6 @@
 # Old-kernel and manual-hook support
 
-KazeSU's default hooking method registers a `sys_enter` tracepoint and
+KoSU's default hooking method registers a `sys_enter` tracepoint and
 redirects marked processes through a dispatcher.  That needs GKI 2.0
 (5.10+) and `CONFIG_KPROBES`.  For vendor/older trees there is a second,
 additive mode: **manual hook**.
@@ -8,7 +8,7 @@ additive mode: **manual hook**.
 This work is adapted from [BakaSU](https://github.com/Baka-SU/BakaSU)
 (`kernel/compat/`, `kernel/hook/lsm_hooks.c`, `kernel/tools/*.mk`), which in
 turn builds on the KernelSU and [backslashxx](https://github.com/backslashxx/KernelSU)
-compatibility work.  KazeSU keeps its existing tracepoint path as the default;
+compatibility work.  KoSU keeps its existing tracepoint path as the default;
 nothing below changes a normal GKI build.
 
 ## Status

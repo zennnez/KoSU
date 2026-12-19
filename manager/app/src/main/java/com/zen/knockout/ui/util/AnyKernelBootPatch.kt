@@ -62,7 +62,7 @@ fun patchBootWithAnyKernel(
 
         val destination = DownloadDestination.create(
             context = context,
-            displayName = "KazeSU_anykernel_boot_${System.currentTimeMillis()}.img",
+            displayName = "KoSU_anykernel_boot_${System.currentTimeMillis()}.img",
             mimeType = "application/octet-stream",
         )
         try {

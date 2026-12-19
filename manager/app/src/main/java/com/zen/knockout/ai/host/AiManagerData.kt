@@ -38,10 +38,10 @@ object AiManagerData {
 
     suspend fun superuserApps(limit: Int = 80): String = withContext(Dispatchers.IO) {
         check(runCatching { Natives.isManager }.getOrDefault(false)) {
-            "Superuser data is unavailable: no KazeSU kernel is active. Install KazeSU from the Install page and reboot."
+            "Superuser data is unavailable: no KoSU kernel is active. Install KoSU from the Install page and reboot."
         }
         check(runCatching { rootAvailable() }.getOrDefault(false)) {
-            "Superuser data is unavailable: the manager does not have root. Grant root in Superuser, or repair KazeSU."
+            "Superuser data is unavailable: the manager does not have root. Grant root in Superuser, or repair KoSU."
         }
         val apps = SuperUserRepositoryImpl().getAppList().getOrThrow().first
         val granted = apps.filter { it.allowSu }
@@ -63,10 +63,10 @@ object AiManagerData {
 
     suspend fun installedModules(limit: Int = 80): String = withContext(Dispatchers.IO) {
         check(runCatching { Natives.isManager }.getOrDefault(false)) {
-            "Installed modules are unavailable: no KazeSU kernel is active. Install KazeSU from the Install page and reboot."
+            "Installed modules are unavailable: no KoSU kernel is active. Install KoSU from the Install page and reboot."
         }
         check(runCatching { rootAvailable() }.getOrDefault(false)) {
-            "Installed modules are unavailable: the manager does not have root. Grant root or repair KazeSU first."
+            "Installed modules are unavailable: the manager does not have root. Grant root or repair KoSU first."
         }
         val modules = ModuleRepositoryImpl().getModules().getOrThrow()
         buildJsonObject {

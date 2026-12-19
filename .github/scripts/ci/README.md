@@ -24,7 +24,7 @@ instead of rebuilding the native chain.
 
 ## One image for everything
 
-`.github/ci/Dockerfile` builds `kazesu-ci:<tag>` from `catthehacker/ubuntu` and
+`.github/ci/Dockerfile` builds `kosu-ci:<tag>` from `catthehacker/ubuntu` and
 bakes in JDK 21, the Android SDK (`platforms;android-37.0`,
 `build-tools;37.0.0`, `cmake;3.22.1`, `cmake;3.31.6`), NDK `29.0.14206865`,
 `libclang-21-dev`, Gradle 9.7.1, stable Rust with clippy/rustfmt plus the Android
@@ -46,7 +46,7 @@ Then point the runner at it:
 # /etc/forgejo-runner/config.yml
 runner:
   labels:
-    - "ubuntu-latest:docker://kazesu-ci:6"
+    - "ubuntu-latest:docker://kosu-ci:6"
   capacity: 4
 container:
   options: "--add-host=host.docker.internal:host-gateway --volume /srv/forgejo-ci:/ci"
@@ -129,9 +129,9 @@ Renamed to `*.yml.disabled`; Forgejo and GitHub both ignore those names.
   from GitHub that does not exist here.
 - `ksud-extra.yml` builds with `cross`, installed from a pinned `github.com`
   commit, and needs a Docker socket inside the job container. Nothing calls it.
-- `kazezygisk.yml` builds the KazeZygisk engine in `external/BuiltZygisk`, a
+- `kozygisk.yml` builds the KoZygisk engine in `external/BuiltZygisk`, a
   submodule hosted on `github.com`. `ksud.yml` runs with
-  `pack_kazezygisk: true` and embeds the resulting payload, so the manager and
+  `pack_kozygisk: true` and embeds the resulting payload, so the manager and
   ksud ship with a working built-in Zygisk.
 
 ## Commit signing

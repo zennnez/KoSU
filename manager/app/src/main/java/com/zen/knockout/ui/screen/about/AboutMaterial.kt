@@ -93,11 +93,11 @@ fun AboutScreenMaterial(
                             .padding(24.dp),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        // The hero shows the KazeSU leaf mark itself. The launcher icon depends on
+                        // The hero shows the KoSU leaf mark itself. The launcher icon depends on
                         // the selected app-icon pack, which made the about page advertise whichever
                         // icon was active instead of the brand.
                         Icon(
-                            painter = painterResource(R.drawable.ic_kazesu_leaf),
+                            painter = painterResource(R.drawable.ic_ko_punch),
                             contentDescription = null,
                             modifier = Modifier.size(96.dp),
                             tint = LocalContentColor.current,
