@@ -1258,8 +1258,8 @@ fn switch_to_builtin() -> Result<()> {
             return Ok(());
         }
         // The monitor already owns init, so a rearm finishes the job without restarting it.
-        if let Some(tracer) = tracer_path() {
-            let _ = send_rearm(&tracer);
+        if let Some(daemon_bin) = daemon_bin_path() {
+            let _ = send_rearm(&daemon_bin);
         }
         if wait_until(zygote_injected, SWITCH_WAIT_SECS * 2) {
             return Ok(());
@@ -1406,18 +1406,18 @@ fn start_switched() -> Result<()> {
     if !wait_until(monitor_reachable, SWITCH_WAIT_SECS) {
         bail!("the built-in monitor did not start");
     }
-    let tracer = tracer_path().context("built-in Zygisk tracer is missing")?;
+    let daemon_bin = daemon_bin_path().context("built-in Zygisk daemon is missing")?;
     // The rearm is what injects the running zygote, and it only works once the monitor
     // has taken init over; a socket that exists is not enough.
     wait_until(is_monitor_active, SWITCH_WAIT_SECS * 2);
 
     // Injection is the goal: a daemon can come up without the zygote being served.
     let injected = || is_monitor_active() && is_daemon_active() && zygote_injected();
-    send_rearm(&tracer)?;
+    send_rearm(&daemon_bin)?;
     if !wait_until(injected, SWITCH_WAIT_SECS * 2) {
         // A monitor that took init over a moment late misses the first rearm.
         info!("Zygote was not injected by the first rearm, retrying");
-        send_rearm(&tracer)?;
+        send_rearm(&daemon_bin)?;
         if !wait_until(injected, SWITCH_WAIT_SECS * 2) {
             bail!("the built-in did not inject the running zygote");
         }
@@ -1438,9 +1438,9 @@ fn rollback(was_enabled: bool, providers: &[PathBuf]) {
 /// else is terminated by path, daemons included.
 fn stop_current(providers: &[PathBuf]) {
     if monitor_reachable() {
-        if let Some(tracer) = tracer_path().or_else(|| provider_tracer(providers)) {
+        if let Some(ctl_bin) = daemon_bin_path().or_else(|| provider_tracer(providers)) {
             info!("Stopping the current Zygisk monitor");
-            let _ = Command::new(&tracer).args(["ctl", "exit"]).status();
+            let _ = Command::new(&ctl_bin).args(["ctl", "exit"]).status();
         }
         // The ptrace attachment to init is released at exit, not when the socket closes,
         // so wait for the process too: ours cannot seize init before that.
