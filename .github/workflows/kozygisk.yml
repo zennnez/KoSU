@@ -72,7 +72,7 @@ jobs:
         working-directory: external/BuiltZygisk
         run: |
           set -eux
-          zip="$(find module/build/outputs/release -type f -name 'KazeZygisk-v*-release.zip' | head -n 1)"
+          zip="$(find module/build/outputs/release -type f -name '*-release.zip' | head -n 1)"
           test -n "$zip"
           rm -rf extracted "$PWD"/../kozygisk-*
           mkdir -p extracted
@@ -87,27 +87,31 @@ jobs:
           done
 
           # The 64-bit packages also carry the 32-bit loader for a 32-bit zygote.
+          # zennnez/KoZygisk packages zygiskd / libzygisk*.so (fallback to kazezygisk* if present).
           copy() {
-            [ -f "extracted/$1" ] || return 0
-            cp "extracted/$1" "$out/$2/$3"
+            if [ -f "extracted/$1" ]; then
+              cp "extracted/$1" "$out/$3/$4"
+            elif [ -f "extracted/$2" ]; then
+              cp "extracted/$2" "$out/$3/$4"
+            fi
           }
-          copy bin/arm64-v8a/kazezygiskd             aarch64 kazezygiskd
-          copy lib/arm64-v8a/libkazezygisk_ptrace.so aarch64 kazezygisk-ptrace
-          copy lib/arm64-v8a/libkazezygisk.so        aarch64 libkazezygisk.so
-          copy lib/armeabi-v7a/libkazezygisk.so      aarch64 libkazezygisk32.so
+          copy bin/arm64-v8a/zygiskd              bin/arm64-v8a/kazezygiskd              aarch64 kazezygiskd
+          copy lib/arm64-v8a/libzygisk_ptrace.so  lib/arm64-v8a/libkazezygisk_ptrace.so  aarch64 kazezygisk-ptrace
+          copy lib/arm64-v8a/libzygisk.so         lib/arm64-v8a/libkazezygisk.so         aarch64 libkazezygisk.so
+          copy lib/armeabi-v7a/libzygisk.so       lib/armeabi-v7a/libkazezygisk.so       aarch64 libkazezygisk32.so
 
-          copy bin/armeabi-v7a/kazezygiskd          arm kazezygiskd
-          copy lib/armeabi-v7a/libkazezygisk_ptrace.so arm kazezygisk-ptrace
-          copy lib/armeabi-v7a/libkazezygisk.so      arm libkazezygisk.so
+          copy bin/armeabi-v7a/zygiskd            bin/armeabi-v7a/kazezygiskd            arm kazezygiskd
+          copy lib/armeabi-v7a/libzygisk_ptrace.so lib/armeabi-v7a/libkazezygisk_ptrace.so arm kazezygisk-ptrace
+          copy lib/armeabi-v7a/libzygisk.so       lib/armeabi-v7a/libkazezygisk.so       arm libkazezygisk.so
 
-          copy bin/x86_64/kazezygiskd               x86_64 kazezygiskd
-          copy lib/x86_64/libkazezygisk_ptrace.so    x86_64 kazezygisk-ptrace
-          copy lib/x86_64/libkazezygisk.so           x86_64 libkazezygisk.so
-          copy lib/x86/libkazezygisk.so              x86_64 libkazezygisk32.so
+          copy bin/x86_64/zygiskd                 bin/x86_64/kazezygiskd                 x86_64 kazezygiskd
+          copy lib/x86_64/libzygisk_ptrace.so     lib/x86_64/libkazezygisk_ptrace.so     x86_64 kazezygisk-ptrace
+          copy lib/x86_64/libzygisk.so            lib/x86_64/libkazezygisk.so            x86_64 libkazezygisk.so
+          copy lib/x86/libzygisk.so               lib/x86/libkazezygisk.so               x86_64 libkazezygisk32.so
 
-          copy bin/riscv64/kazezygiskd              riscv64 kazezygiskd
-          copy lib/riscv64/libkazezygisk_ptrace.so    riscv64 kazezygisk-ptrace
-          copy lib/riscv64/libkazezygisk.so           riscv64 libkazezygisk.so
+          copy bin/riscv64/zygiskd                bin/riscv64/kazezygiskd                riscv64 kazezygiskd
+          copy lib/riscv64/libzygisk_ptrace.so    lib/riscv64/libkazezygisk_ptrace.so    riscv64 kazezygisk-ptrace
+          copy lib/riscv64/libzygisk.so           lib/riscv64/libkazezygisk.so           riscv64 libkazezygisk.so
 
           for arch in aarch64 arm x86_64 riscv64; do
             test -f "$out/$arch/kazezygiskd"
