@@ -2,6 +2,15 @@ name: Build Manager
 
 on:
   workflow_dispatch:
+    inputs:
+      kozygisk_branch:
+        description: KoZygisk branch to build
+        required: false
+        type: choice
+        options:
+          - main
+          - dev
+        default: main
   push:
     branches: [main, dev, kosu]
     paths:
@@ -115,6 +124,8 @@ jobs:
   # job has to finish before ksud builds.
   build-kozygisk:
     uses: ./.github/workflows/kozygisk.yml
+    with:
+      kozygisk_branch: ${{ inputs.kozygisk_branch || 'main' }}
 
   build-ksud:
     needs: [build-ksuinit, build-kozygisk]

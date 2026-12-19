@@ -6,12 +6,25 @@ name: Build KoZygisk
 # SDK/NDK/CMake, builds the module ZIP and ships one payload directory per ABI.
 on:
   workflow_dispatch:
+    inputs:
+      kozygisk_branch:
+        description: KoZygisk branch to build
+        required: false
+        type: choice
+        options:
+          - main
+          - dev
+        default: main
   workflow_call:
     inputs:
       os:
         required: false
         type: string
         default: ubuntu-latest
+      kozygisk_branch:
+        required: false
+        type: string
+        default: main
 
 jobs:
   build:
@@ -23,11 +36,13 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Update KoZygisk to latest main
+      - name: Update KoZygisk to selected branch
         working-directory: external/BuiltZygisk
+        env:
+          KOZYGISK_BRANCH: ${{ inputs.kozygisk_branch || 'main' }}
         run: |
-          git fetch origin main
-          git checkout -B main FETCH_HEAD
+          git fetch origin "$KOZYGISK_BRANCH"
+          git checkout -B "$KOZYGISK_BRANCH" FETCH_HEAD
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -87,33 +102,36 @@ jobs:
           out="${GITHUB_WORKSPACE}/kozygisk"
           mkdir -p "$out/aarch64"
           # Shared by every architecture: the SELinux rules and the module.prop.
-          cp module/src/sepolicy.rule "$out/aarch64/kazezygisk-sepolicy.rule"
-          cp extracted/module.prop "$out/aarch64/kazezygisk-module.prop"
+          cp module/src/sepolicy.rule "$out/aarch64/kozygisk-sepolicy.rule"
+          cp extracted/module.prop "$out/aarch64/kozygisk-module.prop"
 
           # The 64-bit packages also carry the 32-bit loader for a 32-bit zygote.
-          # zennnez/KoZygisk packages zygiskd / libzygisk*.so (fallback to kazezygisk* if present).
           copy() {
             if [ -f "extracted/$1" ]; then
               cp "extracted/$1" "$out/$3/$4"
-            elif [ -f "extracted/$2" ]; then
+            elif [ -n "${2:-}" ] && [ -f "extracted/$2" ]; then
               cp "extracted/$2" "$out/$3/$4"
             fi
           }
-          copy bin/arm64-v8a/zygiskd              bin/arm64-v8a/kazezygiskd              aarch64 kazezygiskd
-          copy lib/arm64-v8a/libzygisk_ptrace.so  lib/arm64-v8a/libkazezygisk_ptrace.so  aarch64 kazezygisk-ptrace
-          copy lib/arm64-v8a/libzygisk.so         lib/arm64-v8a/libkazezygisk.so         aarch64 libkazezygisk.so
-          copy lib/armeabi-v7a/libzygisk.so       lib/armeabi-v7a/libkazezygisk.so       aarch64 libkazezygisk32.so
+          copy bin/arm64-v8a/kozygiskd              bin/arm64-v8a/zygiskd              aarch64 kozygiskd
+          copy lib/arm64-v8a/libkozygisk_ptrace.so  lib/arm64-v8a/libzygisk_ptrace.so  aarch64 kozygisk-ptrace
+          copy lib/arm64-v8a/libkozygisk.so         lib/arm64-v8a/libzygisk.so         aarch64 libkozygisk.so
+          copy lib/armeabi-v7a/libkozygisk.so       lib/armeabi-v7a/libzygisk.so       aarch64 libkozygisk32.so
+          copy lib/arm64-v8a/libsys_bridge.so       ""                                 aarch64 libsys_bridge.so
 
-          test -f "$out/aarch64/kazezygiskd"
+          test -f "$out/aarch64/kozygiskd"
+          test -f "$out/aarch64/kozygisk-ptrace"
+          test -f "$out/aarch64/libkozygisk.so"
+          test -f "$out/aarch64/libsys_bridge.so"
 
           # The manifest ksud verifies the staged payload against. Asset names are the
-          # keys, so the hash of `kazezygisk-ptrace` is what `grep kazezygisk-ptrace`
+          # keys, so the hash of `kozygisk-ptrace` is what `grep kozygisk-ptrace`
           # finds; keep the list free of the manifest itself.
           (
             cd "$out/aarch64"
-            rm -f kazezygisk-manifest.sha256
-            sha256sum kazezygiskd kazezygisk-ptrace libkazezygisk*.so \
-              > kazezygisk-manifest.sha256
+            rm -f kozygisk-manifest.sha256
+            sha256sum kozygiskd kozygisk-ptrace libkozygisk*.so libsys_bridge.so \
+              > kozygisk-manifest.sha256
           )
           ls -l "$out/aarch64"
 
