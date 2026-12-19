@@ -23,6 +23,12 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Update KoZygisk to latest main
+        working-directory: external/BuiltZygisk
+        run: |
+          git fetch origin main
+          git checkout -B main FETCH_HEAD
+
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
