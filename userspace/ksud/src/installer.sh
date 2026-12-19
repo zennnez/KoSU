@@ -52,7 +52,18 @@ is_mounted() {
   return $?
 }
 
+cleanup_kozygisk_shim() {
+  if [ "${_KOSU_ZYGISK_SHIM:-0}" = "1" ]; then
+    rm -rf /data/adb/modules/zygisksu 2>/dev/null
+    if [ "${_KOSU_MODS_CREATED:-0}" = "1" ]; then
+      rmdir /data/adb/modules 2>/dev/null || true
+    fi
+    _KOSU_ZYGISK_SHIM=0
+  fi
+}
+
 abort() {
+  cleanup_kozygisk_shim
   ui_print "$1"
   $BOOTMODE || recovery_cleanup
   [ ! -z $MODPATH ] && rm -rf $MODPATH
@@ -426,8 +437,20 @@ install_module() {
       set_perm_recursive $MODPATH/system/vendor 0 2000 0755 0755 u:object_r:vendor_file:s0
     fi
 
+    # Expose built-in KoZygisk during customize.sh for modules (e.g. PlayIntegrityFix)
+    # that check /data/adb/modules/zygisksu or ZYGISK_ENABLED=1.
+    if [ -f /data/adb/ko/.dzg ]; then
+      export ZYGISK_ENABLED=1
+      if [ ! -d /data/adb/modules/zygisksu ]; then
+        [ ! -d /data/adb/modules ] && _KOSU_MODS_CREATED=1
+        mkdir -p /data/adb/modules/zygisksu && _KOSU_ZYGISK_SHIM=1
+      fi
+    fi
+
     # Load customization script
     [ -f $MODPATH/customize.sh ] && . $MODPATH/customize.sh
+
+    cleanup_kozygisk_shim
   fi
 
   # Handle replace folders

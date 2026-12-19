@@ -25,18 +25,34 @@ fn migrate_legacy_ksu_data() {
         ] {
             let src = legacy_ksu.join(item);
             let dst = ko_dir.join(item);
-            if src.exists() && !dst.exists() {
-                let status = std::process::Command::new("cp")
-                    .args(["-af"])
-                    .arg(&src)
-                    .arg(&dst)
-                    .status();
-                match status {
-                    Ok(s) if s.success() => info!("migrated legacy {item} into {}", defs::WORKING_DIR),
-                    _ => warn!("failed to migrate legacy {item} from /data/adb/ksu"),
+            if src.exists() {
+                if !dst.exists() {
+                    let status = std::process::Command::new("cp")
+                        .args(["-af"])
+                        .arg(&src)
+                        .arg(&dst)
+                        .status();
+                    match status {
+                        Ok(s) if s.success() => {
+                            info!("migrated legacy {item} into {}", defs::WORKING_DIR);
+                            let _ = if src.is_dir() {
+                                std::fs::remove_dir_all(&src)
+                            } else {
+                                std::fs::remove_file(&src)
+                            };
+                        }
+                        _ => warn!("failed to migrate legacy {item} from /data/adb/ksu"),
+                    }
+                } else {
+                    let _ = if src.is_dir() {
+                        std::fs::remove_dir_all(&src)
+                    } else {
+                        std::fs::remove_file(&src)
+                    };
                 }
             }
         }
+        let _ = std::fs::remove_dir_all(legacy_ksu);
     }
 
     let legacy_mods = Path::new("/data/adb/modules");
@@ -59,11 +75,22 @@ fn migrate_legacy_ksu_data() {
                     .arg(&dst)
                     .status();
                 match status {
-                    Ok(s) if s.success() => info!("migrated legacy module {:?} into {}", name, defs::MODULE_DIR),
+                    Ok(s) if s.success() => {
+                        info!("migrated legacy module {:?} into {}", name, defs::MODULE_DIR);
+                        let _ = std::fs::remove_dir_all(&src);
+                    }
                     _ => warn!("failed to migrate legacy module {:?}", name),
                 }
+            } else {
+                let _ = std::fs::remove_dir_all(&src);
             }
         }
+        let _ = std::fs::remove_dir_all(legacy_mods);
+    }
+
+    let legacy_mods_update = Path::new("/data/adb/modules_update");
+    if legacy_mods_update.is_dir() {
+        let _ = std::fs::remove_dir_all(legacy_mods_update);
     }
 }
 

@@ -292,7 +292,7 @@ pub fn monitor_process() -> Option<(i32, String)> {
     staged_processes("kozygiskd")
         .into_iter()
         .find(|(pid, _)| is_monitor_pid(*pid))
-        .or_else(|| staged_processes("kazezygisk-ptrace").into_iter().next())
+        .or_else(|| staged_processes("kozygisk-ptrace").into_iter().next())
 }
 
 /// Our daemons, one per injected ABI.
