@@ -443,7 +443,7 @@ install_module() {
       export ZYGISK_ENABLED=1
       if [ ! -d /data/adb/modules/zygisksu ]; then
         [ ! -d /data/adb/modules ] && _KOSU_MODS_CREATED=1
-        mkdir -p /data/adb/modules/zygisksu && _KOSU_ZYGISK_SHIM=1
+        mkdir -p /data/adb/modules/zygisksu && touch /data/adb/modules/zygisksu/libzygisk.so && _KOSU_ZYGISK_SHIM=1
       fi
     fi
 
