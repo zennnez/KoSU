@@ -795,7 +795,7 @@ fn module_prop() -> Option<HashMap<String, String>> {
 fn is_monitor_tracing() -> bool {
     module_prop().is_some_and(|prop| {
         prop.get("monitor_status")
-            .is_some_and(|status| status == "tracing")
+            .is_some_and(|status| status == "tracing" || status == "agent")
     })
 }
 
