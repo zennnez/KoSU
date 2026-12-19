@@ -1357,7 +1357,7 @@ fn list_module(path: &str) -> Vec<HashMap<String, String>> {
         let is_provider = module_prop_map
             .get("id")
             .is_some_and(|id| crate::kozygisk::is_provider_id(id));
-        // KoZygisk runs the same kazezygiskd/kazezygisk-ptrace binaries the
+        // KoZygisk runs the same kozygiskd/kozygisk-ptrace binaries the
         // standalone providers use, so a suppressed provider must never be
         // reported as running.
         let suppressed_by_builtin = is_provider && crate::kozygisk::is_enabled();

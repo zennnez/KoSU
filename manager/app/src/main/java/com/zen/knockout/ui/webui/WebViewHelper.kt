@@ -70,7 +70,7 @@ internal suspend fun prepareWebView(
 
         if (moduleId == "builtin_zygisk") {
             moduleName = activity.getString(R.string.settings_builtin_zygisk)
-            modDir = "/data/adb/nyazygisk"
+            modDir = "/data/adb/dzg"
         } else {
             val modules = repo.getModules().getOrDefault(emptyList())
             val moduleInfo = modules.find { info -> info.id == moduleId }

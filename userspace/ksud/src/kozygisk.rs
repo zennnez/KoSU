@@ -2013,7 +2013,7 @@ pub fn shutdown() -> Result<()> {
 const CONFIG_KEYS: &[(&str, &[&str], &str)] = &[
     ("anonymous_memory", &["0", "1"], "0"),
     ("custom_linker", &["0", "1"], "0"),
-    ("plt_engine", &["bytehook", "lsplt"], "bytehook"),
+    ("plt_engine", &["yukiplt", "bytehook", "lsplt"], "yukiplt"),
     // 0 = unmount for denylisted apps, 1 = unmount and skip module loading,
     // 2 = ignore the denylist (inject and keep mounts).
     ("denylist_mode", &["0", "1", "2"], "0"),
