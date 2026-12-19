@@ -71,8 +71,8 @@ jobs:
         if: ${{ inputs.pack_ksuinit }}
         run: |
           mv ksuinit-aarch64/ksuinit ./userspace/ksud/bin/aarch64/
-          mv ksuinit-x86_64/ksuinit ./userspace/ksud/bin/x86_64/
-          mv ksuinit-riscv64/ksuinit ./userspace/ksud/bin/riscv64/
+          [ -f ksuinit-x86_64/ksuinit ] && mv ksuinit-x86_64/ksuinit ./userspace/ksud/bin/x86_64/ || true
+          [ -f ksuinit-riscv64/ksuinit ] && mv ksuinit-riscv64/ksuinit ./userspace/ksud/bin/riscv64/ || true
 
       - name: Prepare KoZygisk
         if: ${{ inputs.pack_kozygisk }}
