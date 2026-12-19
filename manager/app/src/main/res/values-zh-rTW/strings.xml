@@ -797,6 +797,7 @@
     <string name="extension_status_disabled">已停用</string>
     <string name="extension_status_needs_reboot">重新開機後變更才會生效</string>
     <string name="extension_status_unsupported_short">不支援</string>
+    <string name="extension_status_not_loaded">未載入</string>
     <string name="extension_status_reboot_short">需重新開機</string>
     <string name="extension_status_persistent_short">重新開機保留</string>
     <string name="extension_status_session_only_short">僅本次開機</string>

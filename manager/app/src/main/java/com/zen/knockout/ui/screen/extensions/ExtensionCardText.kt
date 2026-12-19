@@ -104,6 +104,7 @@ private fun statusTagColors(pill: ExtensionPill): Pair<Color, Color> =
         UiMode.Material -> with(MaterialTheme.colorScheme) {
             when (pill) {
                 ExtensionPill.Unsupported -> errorContainer to onErrorContainer
+                ExtensionPill.NotLoaded -> tertiaryContainer to onTertiaryContainer
                 ExtensionPill.Forced,
                 ExtensionPill.Managed -> tertiaryContainer to onTertiaryContainer
                 ExtensionPill.Enabled -> primaryContainer to onPrimaryContainer
@@ -114,6 +115,7 @@ private fun statusTagColors(pill: ExtensionPill): Pair<Color, Color> =
         UiMode.Miuix -> with(MiuixTheme.colorScheme) {
             when (pill) {
                 ExtensionPill.Unsupported -> errorContainer to onErrorContainer
+                ExtensionPill.NotLoaded -> tertiaryContainer to onTertiaryContainer
                 ExtensionPill.Forced,
                 ExtensionPill.Managed -> tertiaryContainer to onTertiaryContainer
                 ExtensionPill.Enabled -> primaryContainer to onPrimaryContainer

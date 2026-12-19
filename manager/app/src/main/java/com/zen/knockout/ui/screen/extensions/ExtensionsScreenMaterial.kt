@@ -94,7 +94,8 @@ fun ExtensionsScreenMaterial(
                 modifier = Modifier.padding(bottom = 13.dp),
                 content = state.items.map { item ->
                     val extState = item.state
-                    val canOpen = extState.supported && item.descriptor.entry !is ExtensionEntry.Generic
+                    val canOpen = (extState.supported || item.descriptor.openWhenUnsupported) &&
+                        item.descriptor.entry !is ExtensionEntry.Generic
                     val onOpen = if (canOpen) {
                         { onOpenDetails(item) }
                     } else null
@@ -158,7 +159,7 @@ private fun ExtensionCardMaterial(
     SegmentedListItem(
         modifier = modifier,
         onClick = onOpenDetails,
-        enabled = extState.supported,
+        enabled = extState.supported || onOpenDetails != null,
         leadingContent = {
             IconTile(
                 icon = Icons.Rounded.Memory,

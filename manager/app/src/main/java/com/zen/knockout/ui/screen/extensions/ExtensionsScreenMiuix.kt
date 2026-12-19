@@ -155,7 +155,8 @@ fun ExtensionsScreenMiuix(
             }
             items(state.items, key = { it.wireName }) { item ->
                 val extState = item.state
-                val canOpen = extState.supported && item.descriptor.entry !is ExtensionEntry.Generic
+                val canOpen = (extState.supported || item.descriptor.openWhenUnsupported) &&
+                    item.descriptor.entry !is ExtensionEntry.Generic
                 val onOpen = if (canOpen) {
                     { onOpenDetails(item) }
                 } else null
@@ -193,12 +194,13 @@ private fun ExtensionCardMiuix(
     val extState = item.state
     val title = extensionTitle(item)
     val canToggle = item.descriptor.entry == ExtensionEntry.Generic && extState.userToggleable
-    val titleColor = if (extState.supported) {
+    val actionable = extState.supported || onOpenDetails != null
+    val titleColor = if (actionable) {
         colorScheme.onBackground
     } else {
         colorScheme.disabledOnSecondaryVariant
     }
-    val descriptionColor = if (extState.supported) {
+    val descriptionColor = if (actionable) {
         colorScheme.onSurfaceVariantSummary
     } else {
         colorScheme.disabledOnSecondaryVariant
@@ -242,7 +244,7 @@ private fun ExtensionCardMiuix(
             },
             insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             onClick = onOpenDetails,
-            enabled = extState.supported,
+            enabled = actionable,
         ) {
             Text(
                 text = title,

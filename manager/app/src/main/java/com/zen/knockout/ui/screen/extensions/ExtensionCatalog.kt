@@ -35,6 +35,7 @@ data class ExtensionDescriptor(
     @StringRes val summaryRes: Int? = null,
     val textKey: CustomTextKey? = null,
     val entry: ExtensionEntry = ExtensionEntry.Generic,
+    val openWhenUnsupported: Boolean = false,
 )
 
 /**
@@ -79,6 +80,7 @@ object ExtensionCatalog {
             summaryRes = R.string.extension_susfs_summary,
             textKey = CustomTextKey.EXTENSION_SUSFS,
             entry = ExtensionEntry.Screen(Route.SuSFS()),
+            openWhenUnsupported = true,
         ),
         ExtensionDescriptor(
             wireName = "version_spoof",
