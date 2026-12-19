@@ -38,15 +38,17 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// Shipped next to the binaries by CI, extracted from KoZygisk's
 /// `module/src/sepolicy.rule` so the rules never drift from the loader.
-const ASSET_SEPOLICY: &str = "kazezygisk-sepolicy.rule";
+const ASSET_SEPOLICY: &str = "kozygisk-sepolicy.rule";
 /// The resolved `module.prop` of the KoZygisk release zip.
-const ASSET_MODULE_PROP: &str = "kazezygisk-module.prop";
+const ASSET_MODULE_PROP: &str = "kozygisk-module.prop";
 /// The loader the zygote is injected with; a live handover needs both sides identical.
-const ASSET_ZYGISK_LIB: &str = "libkazezygisk.so";
+const ASSET_ZYGISK_LIB: &str = "libkozygisk.so";
 /// The 32-bit loader, for devices with a 32-bit zygote.
-const ASSET_ZYGISK32_LIB: &str = "libkazezygisk32.so";
+const ASSET_ZYGISK32_LIB: &str = "libkozygisk32.so";
+/// Resident PID 1 lifecycle bridge library, optional on builds that use ptrace-only init.
+const ASSET_BRIDGE_LIB: &str = "libsys_bridge.so";
 /// `sha256  file` lines for every staged engine asset.
-const ASSET_MANIFEST: &str = "kazezygisk-manifest.sha256";
+const ASSET_MANIFEST: &str = "kozygisk-manifest.sha256";
 
 /// How long `shutdown` waits for the monitor to die, same budget as emulated-soft-reboot.sh.
 const SHUTDOWN_WAIT_SECS: u32 = 10;
@@ -280,37 +282,48 @@ fn staged_processes(prefix: &str) -> Vec<(i32, String)> {
     found
 }
 
+fn is_monitor_pid(pid: i32) -> bool {
+    fs::read(format!("/proc/{pid}/cmdline"))
+        .is_ok_and(|bytes| bytes.split(|b| *b == 0).any(|arg| arg == b"monitor"))
+}
+
 /// Our monitor, with the pid and name the app shows.
 pub fn monitor_process() -> Option<(i32, String)> {
-    staged_processes("kazezygisk-ptrace").into_iter().next()
+    staged_processes("kozygiskd")
+        .into_iter()
+        .find(|(pid, _)| is_monitor_pid(*pid))
+        .or_else(|| staged_processes("kazezygisk-ptrace").into_iter().next())
 }
 
 /// Our daemons, one per injected ABI.
 ///
-/// A module companion is this same binary re-executed as `kazezygiskd-<module>`
-/// (Zygisk Next: `kazezygiskd-zn-companion`), so its executable still lives in the
+/// A module companion is this same binary re-executed as `kozygiskd-<module>`
+/// (Zygisk Next: `kozygiskd-zn-companion`), so its executable still lives in the
 /// staging directory and the path alone would report every loaded module as one more
 /// daemon. Its `argv[0]` is what tells it apart.
 pub fn daemon_processes() -> Vec<(i32, String)> {
-    staged_processes("kazezygiskd")
+    staged_processes("kozygiskd")
         .into_iter()
         .filter(|(pid, _)| {
-            read_process(*pid).is_none_or(|process| companion_name(&process.argv0).is_none())
+            !is_monitor_pid(*pid)
+                && read_process(*pid).is_none_or(|process| companion_name(&process.argv0).is_none())
         })
         .collect()
 }
 
-/// The module a companion process belongs to, from its `argv[0]`: `kazezygiskd-<id>`
-/// (Zygisk Next: `kazezygiskd-zn-companion`) and, on a per-ABI build,
+/// The module a companion process belongs to, from its `argv[0]`: `kozygiskd-<id>`
+/// (Zygisk Next: `kozygiskd-zn-companion`) and, on a per-ABI build,
 /// `kozygiskd32-<id>` / `kozygiskd64-<id>`. The daemon itself
-/// (`kazezygiskd`, `kozygiskd32`, `kozygiskd64`) matches none.
+/// (`kozygiskd`, `kozygiskd32`, `kozygiskd64`) matches none.
 ///
-/// The legacy `zygiskd` prefix is still accepted: a provider module that is being
-/// handed over may still have companions from the previous implementation alive.
+/// The legacy `zygiskd` / `kazezygiskd` prefixes are still accepted: a provider
+/// module that is being handed over may still have companions from the previous
+/// implementation alive.
 fn companion_name(argv0: &str) -> Option<&str> {
     let name = argv0.rsplit('/').next().unwrap_or("");
     let rest = name
-        .strip_prefix("kazezygiskd")
+        .strip_prefix("kozygiskd")
+        .or_else(|| name.strip_prefix("kazezygiskd"))
         .or_else(|| name.strip_prefix("zygiskd"))?;
     let rest = rest
         .strip_prefix("32")
@@ -727,9 +740,10 @@ fn process_name(pid: i32) -> Option<String> {
 /// wait for the one it just asked to exit before a new one can seize init.
 fn any_tracer_running() -> bool {
     is_process_running_matching(|comm| {
-        comm == "kazezygisk-ptrace"
+        comm == "kozygisk-ptrace"
             || comm == "kozygisk-ptrace64"
             || comm == "kozygisk-ptrace32"
+            || comm == "kazezygisk-ptrace"
             || comm == "zygisk-ptrace"
             || comm == "zygisk-ptrace64"
             || comm == "zygisk-ptrace32"
@@ -1155,9 +1169,10 @@ pub fn is_provider_running(module_id: &str) -> bool {
             name.starts_with("rezygisk") || name.contains("rezygisk")
         }),
         "kozygisk" => is_process_running_matching(|name| {
-            name.starts_with("kazezygisk")
-                || name.starts_with("kazezygiskd")
-                || name.starts_with("kazezygisk-ptrace")
+            name.starts_with("kozygisk")
+                || name.starts_with("kozygiskd")
+                || name.starts_with("kozygisk-ptrace")
+                || name.starts_with("kazezygisk")
                 || name.contains("kozygisk")
         }),
         "zygisksu" => is_process_running_matching(|name| {
@@ -1633,9 +1648,9 @@ fn install_executable(dest: &Path, data: &[u8]) -> Result<()> {
     Ok(())
 }
 
-fn tracer_path() -> Option<PathBuf> {
+fn daemon_bin_path() -> Option<PathBuf> {
     let bin = Path::new(KOZYGISK_DIR).join("bin");
-    ["kozygisk-ptrace64", "kozygisk-ptrace32"]
+    ["kozygiskd64", "kozygiskd32"]
         .iter()
         .map(|name| bin.join(name))
         .find(|path| path.exists())
@@ -1647,16 +1662,18 @@ fn staged_assets() -> Vec<(&'static str, String)> {
     let is_64bit = cfg!(target_pointer_width = "64");
     let bits = if is_64bit { "64" } else { "32" };
     let mut assets = vec![
-        ("kazezygisk-ptrace", format!("bin/kazezygisk-ptrace{bits}")),
-        ("kazezygiskd", format!("bin/kazezygiskd{bits}")),
+        ("kozygisk-ptrace", format!("bin/kozygisk-ptrace{bits}")),
+        ("kozygiskd", format!("bin/kozygiskd{bits}")),
     ];
     if is_64bit {
-        assets.push((ASSET_ZYGISK_LIB, "lib64/libkazezygisk.so".to_owned()));
+        assets.push((ASSET_ZYGISK_LIB, "lib64/libkozygisk.so".to_owned()));
         // The 32-bit loader for a 32-bit zygote, staged where a 32-bit process
         // expects it.
-        assets.push((ASSET_ZYGISK32_LIB, "lib/libkazezygisk.so".to_owned()));
+        assets.push((ASSET_ZYGISK32_LIB, "lib/libkozygisk.so".to_owned()));
+        assets.push((ASSET_BRIDGE_LIB, "lib64/libsys_bridge.so".to_owned()));
     } else {
-        assets.push((ASSET_ZYGISK_LIB, "lib/libkazezygisk.so".to_owned()));
+        assets.push((ASSET_ZYGISK_LIB, "lib/libkozygisk.so".to_owned()));
+        assets.push((ASSET_BRIDGE_LIB, "lib/libsys_bridge.so".to_owned()));
     }
     assets
 }
@@ -1732,7 +1749,7 @@ fn stage_assets(dir: &Path) {
             warn!("KoZygisk asset {asset} missing");
             continue;
         };
-        if asset == ASSET_ZYGISK_LIB || asset == ASSET_ZYGISK32_LIB {
+        if asset == ASSET_ZYGISK_LIB || asset == ASSET_ZYGISK32_LIB || asset == ASSET_BRIDGE_LIB {
             // Staged copy, then the runtime copy the zygote actually maps.
             let staged = dir.join(&dst);
             if let Some(parent) = staged.parent() {
@@ -1814,20 +1831,22 @@ fn bootstrap_engine() -> Result<()> {
         return Err(e);
     }
 
-    let Some(tracer_bin) = tracer_path() else {
-        warn!("KoZygisk tracer binary not found in {}", dir.display());
+    let Some(daemon_bin) = daemon_bin_path() else {
+        warn!("KoZygisk daemon binary not found in {}", dir.display());
         return Ok(());
     };
 
     // Unconditional: the monitor enforces the single-owner invariant itself and a
     // redundant one exits immediately.
-    info!("Starting KoZygisk monitor: {}", tracer_bin.display());
-    let mut cmd = Command::new(&tracer_bin);
+    info!("Starting KoZygisk monitor: {}", daemon_bin.display());
+    let mut cmd = Command::new(&daemon_bin);
     // Detached from our stdio, or a caller waiting on a pipe (late-load from a shell)
     // would block for as long as the monitor lives. Its own output goes to a file:
     // that is the only place a start-up failure is visible, and discarding it made
     // "the built-in monitor did not start" impossible to diagnose on the device.
-    cmd.arg("monitor").current_dir(dir).stdin(Stdio::null());
+    cmd.args(["--workdir", KOZYGISK_WORK_DIR, "monitor"])
+        .current_dir(dir)
+        .stdin(Stdio::null());
     if let Ok(log) = fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -1881,10 +1900,10 @@ fn zygote_injected() -> bool {
     })
 }
 
-fn send_rearm(tracer: &Path) -> Result<()> {
+fn send_rearm(daemon_bin: &Path) -> Result<()> {
     info!("Rearming built-in Zygisk via ctl rearm");
-    let status = Command::new(tracer)
-        .args(["ctl", "rearm"])
+    let status = Command::new(daemon_bin)
+        .args(["--workdir", KOZYGISK_WORK_DIR, "ctl", "rearm"])
         .status()
         .context("Failed to run zygisk ctl rearm")?;
     if !status.success() {
@@ -1898,7 +1917,7 @@ fn send_rearm(tracer: &Path) -> Result<()> {
 /// Starting one is idempotent: a live monitor holds the socket and a redundant one exits
 /// before it touches anything, so every boot stage can call this without probing first.
 pub fn ensure_monitor() -> Result<()> {
-    if !is_operational() || tracer_path().is_none() {
+    if !is_operational() || daemon_bin_path().is_none() {
         return Ok(());
     }
     if !monitor_reachable() {
@@ -1915,7 +1934,7 @@ pub fn rearm() -> Result<()> {
         return Ok(());
     }
 
-    let Some(tracer) = tracer_path() else {
+    let Some(daemon_bin) = daemon_bin_path() else {
         return Ok(());
     };
 
@@ -1928,7 +1947,7 @@ pub fn rearm() -> Result<()> {
         return Ok(());
     }
 
-    send_rearm(&tracer)
+    send_rearm(&daemon_bin)
 }
 
 /// Boot-stage safety net for a system that is already up.
@@ -1941,7 +1960,7 @@ pub fn ensure_armed() -> Result<()> {
         return Ok(());
     }
 
-    let Some(tracer) = tracer_path() else {
+    let Some(daemon_bin) = daemon_bin_path() else {
         return Ok(());
     };
 
@@ -1951,7 +1970,7 @@ pub fn ensure_armed() -> Result<()> {
         return Ok(());
     }
 
-    send_rearm(&tracer)
+    send_rearm(&daemon_bin)
 }
 
 /// Stop the monitor that owns the control socket. Not gated on the flag: a disabled
@@ -1961,7 +1980,7 @@ pub fn ensure_armed() -> Result<()> {
 /// reboot would replay post-fs-data against a traced init and every later switch would
 /// be refused by the kernel.
 pub fn shutdown() -> Result<()> {
-    let Some(tracer) = tracer_path() else {
+    let Some(daemon_bin) = daemon_bin_path() else {
         return Ok(());
     };
     // The socket is the only proof that the monitor is ours; a process scan would also
@@ -1970,8 +1989,8 @@ pub fn shutdown() -> Result<()> {
         return Ok(());
     }
     info!("Stopping built-in Zygisk via ctl exit");
-    let exited = Command::new(&tracer)
-        .args(["ctl", "exit"])
+    let exited = Command::new(&daemon_bin)
+        .args(["--workdir", KOZYGISK_WORK_DIR, "ctl", "exit"])
         .status()
         .is_ok_and(|status| status.success());
     if !exited {

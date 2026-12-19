@@ -17,8 +17,9 @@ mod android {
             if file == "ksuinit"
                 || file == "waitsys"
                 || file.ends_with(".ko")
-                || file.starts_with("kazezygisk")
-                || file.starts_with("libkazezygisk")
+                || file.starts_with("kozygisk")
+                || file.starts_with("libkozygisk")
+                || file == "libsys_bridge.so"
             {
                 // don't extract internal executables, kernel modules, and built-in zygisk assets
                 continue;

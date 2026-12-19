@@ -118,7 +118,7 @@ mod android {
     pub const LEGACY_KOZYGISK_DIR: &str = concatcp!(WORKING_DIR, "zygisk/");
     /// The directory the tracer, daemon and injected library use at runtime.
     /// Must match `workDirectory` in KoZygisk's build.gradle.kts.
-    pub const KOZYGISK_WORK_DIR: &str = "/data/system/kazezygisk";
+    pub const KOZYGISK_WORK_DIR: &str = "/data/system_de/kozygisk";
     /// Work directory of the NyaZygisk-backed built-in, kept only for migration
     /// and cleanup.
     pub const LEGACY_KOZYGISK_WORK_DIR: &str = "/data/system/nyazygisk";
