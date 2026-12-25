@@ -349,9 +349,25 @@ internal fun BuiltinZygiskMaterial(
                                     title = stringResource(R.string.builtin_zygisk_opt_denylist),
                                     summary = stringResource(R.string.builtin_zygisk_opt_denylist_summary),
                                     items = listOf("0", "1", "2"),
-                                    selectedIndex = (uiState.config.denylistMode.toIntOrNull() ?: 0)
+                                    selectedIndex = (uiState.config.denylistMode.toIntOrNull() ?: 1)
                                         .coerceIn(0, 2),
                                     onItemSelected = { onSetOption("denylist_mode", it.toString()) }
+                                )
+                            },
+                            {
+                                SegmentedSwitchItem(
+                                    title = stringResource(R.string.builtin_zygisk_opt_denylist_user_apps_only),
+                                    summary = stringResource(R.string.builtin_zygisk_opt_denylist_user_apps_only_summary),
+                                    checked = uiState.config.denylistUserAppsOnly,
+                                    onCheckedChange = { onSetOption("denylist_user_apps_only", if (it) "1" else "0") }
+                                )
+                            },
+                            {
+                                SegmentedSwitchItem(
+                                    title = stringResource(R.string.builtin_zygisk_opt_lsposed_bypass),
+                                    summary = stringResource(R.string.builtin_zygisk_opt_lsposed_bypass_summary),
+                                    checked = uiState.config.lsposedDenylistBypass,
+                                    onCheckedChange = { onSetOption("lsposed_denylist_bypass", if (it) "1" else "0") }
                                 )
                             },
                             {

@@ -1830,6 +1830,10 @@
     <string name="builtin_zygisk_opt_lsplt_summary">Off uses ByteHook, on uses LSPLT.</string>
     <string name="builtin_zygisk_opt_denylist">Denylist handling</string>
     <string name="builtin_zygisk_opt_denylist_summary">0 reverts module mounts for denylisted apps, 1 also skips module loading, 2 ignores the denylist.</string>
+    <string name="builtin_zygisk_opt_denylist_user_apps_only">Restrict denylist to user apps</string>
+    <string name="builtin_zygisk_opt_denylist_user_apps_only_summary">Only check uid_should_umount for user app UIDs (&gt;= 10000). Exempts system and Shell (UID 2000) processes so system hooks and the parasitic LSPosed/Vector manager still load under denylist mode 1.</string>
+    <string name="builtin_zygisk_opt_lsposed_bypass">Allow lsposed_apps in denylist</string>
+    <string name="builtin_zygisk_opt_lsposed_bypass_summary">When enabled with denylist mode 1, packages listed under lsposed_apps in config.prop still load Zygisk/LSPosed modules while keeping module mounts reverted. Other denylisted apps remain blocked.</string>
     <string name="builtin_zygisk_opt_crash_protection">Count crashed daemons</string>
     <string name="builtin_zygisk_opt_crash_protection_summary">When on, a boot whose daemon crashed counts against the boot guard even if the zygote was injected.</string>
     <string name="builtin_zygisk_opt_dmesg">Include dmesg in reports</string>

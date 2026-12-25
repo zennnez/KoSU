@@ -2011,12 +2011,16 @@ pub fn shutdown() -> Result<()> {
 /// Options KoZygisk reads from `config.prop`, with the values each accepts. They apply
 /// to app processes started afterwards.
 const CONFIG_KEYS: &[(&str, &[&str], &str)] = &[
-    ("anonymous_memory", &["0", "1"], "0"),
-    ("custom_linker", &["0", "1"], "0"),
+    ("anonymous_memory", &["0", "1"], "1"),
+    ("custom_linker", &["0", "1"], "1"),
     ("plt_engine", &["yukiplt", "bytehook", "lsplt"], "yukiplt"),
     // 0 = unmount for denylisted apps, 1 = unmount and skip module loading,
     // 2 = ignore the denylist (inject and keep mounts).
-    ("denylist_mode", &["0", "1", "2"], "0"),
+    ("denylist_mode", &["0", "1", "2"], "1"),
+    // Only apply uid_should_umount denylist checks to user app UIDs (>= 10000).
+    ("denylist_user_apps_only", &["0", "1"], "1"),
+    // Allow apps in lsposed_apps to load modules under denylist_mode=1 while keeping umounts.
+    ("lsposed_denylist_bypass", &["0", "1"], "1"),
     // Count a boot whose daemon crashed even when the zygote was injected.
     ("crash_protection", &["0", "1"], "1"),
     // Capture dmesg into diagnostics reports.

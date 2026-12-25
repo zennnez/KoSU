@@ -1622,12 +1622,14 @@ data class BuiltinZygiskStatus(
 )
 
 data class BuiltinZygiskConfig(
-    val anonymousMemory: Boolean = false,
-    val customLinker: Boolean = false,
+    val anonymousMemory: Boolean = true,
+    val customLinker: Boolean = true,
     // "bytehook" or "lsplt"
     val pltEngine: String = "bytehook",
     // 0 = unmount for denylisted apps, 1 = also skip module loading, 2 = ignore.
-    val denylistMode: String = "0",
+    val denylistMode: String = "1",
+    val denylistUserAppsOnly: Boolean = true,
+    val lsposedDenylistBypass: Boolean = true,
     val crashProtection: Boolean = true,
     val dmesgLog: Boolean = false,
     // "debug", "info", "warn" or "error".
@@ -1640,10 +1642,12 @@ fun getBuiltinZygiskConfig(): BuiltinZygiskConfig {
         val out = ShellUtils.fastCmd(shell, "${getKsuDaemonPath()} kozygisk config get").trim()
         val json = org.json.JSONObject(out)
         BuiltinZygiskConfig(
-            anonymousMemory = json.optString("anonymous_memory") == "1",
-            customLinker = json.optString("custom_linker") == "1",
+            anonymousMemory = json.optString("anonymous_memory", "1") != "0",
+            customLinker = json.optString("custom_linker", "1") != "0",
             pltEngine = json.optString("plt_engine", "bytehook").ifEmpty { "bytehook" },
-            denylistMode = json.optString("denylist_mode", "0").ifEmpty { "0" },
+            denylistMode = json.optString("denylist_mode", "1").ifEmpty { "1" },
+            denylistUserAppsOnly = json.optString("denylist_user_apps_only", "1") != "0",
+            lsposedDenylistBypass = json.optString("lsposed_denylist_bypass", "1") != "0",
             crashProtection = json.optString("crash_protection", "1") != "0",
             dmesgLog = json.optString("dmesg_log") == "1",
             logLevel = json.optString("log_level", "info").ifEmpty { "info" },
