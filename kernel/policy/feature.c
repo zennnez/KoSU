@@ -306,7 +306,8 @@ bool ksu_is_private_paths_enabled(void)
             WRITE_ONCE(ksu_private_paths_state, 1);
             return true;
         }
-        WRITE_ONCE(ksu_private_paths_state, 0);
+        /* Do not cache 0 here: early boot lookups before userdata/adb is ready
+         * would otherwise lock private_paths=0 and break /data/adb/ksud redirect. */
     }
 
     return false;

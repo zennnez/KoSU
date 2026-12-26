@@ -211,6 +211,11 @@ pub fn set_enabled(enable: bool) -> Result<()> {
     }
 
     let _ = crate::restorecon::lsetfilecon(defs::daemon_path(), crate::restorecon::KSU_CON);
+    if !crate::kozygisk::guard_blocked() {
+        let _ = fs::remove_file(Path::new(STD_WORKING).join(".dzg_quarantine"));
+        let _ = fs::remove_file(Path::new(PRIV_WORKING).join(".dzg_quarantine"));
+        let _ = fs::remove_file(Path::new(defs::KOZYGISK_WORK_DIR).join("quarantine"));
+    }
     if restart_kozygisk {
         if let Err(e) = crate::kozygisk::ensure_armed() {
             log::warn!("failed to restart KoZygisk after private-paths switch: {e:#}");
