@@ -5,6 +5,11 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
+      tag:
+        description: Release tag (for manual dispatch; auto-generated if blank)
+        required: false
+        type: string
+        default: ""
       kozygisk_branch:
         description: KoZygisk branch to build
         required: false
@@ -86,7 +91,14 @@ jobs:
       - name: Build changelog
         id: changelog
         run: |
-          CUR_TAG="${{ github.ref_name }}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            CUR_TAG="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.tag }}" ]; then
+            CUR_TAG="${{ inputs.tag }}"
+          else
+            CUR_TAG=$(git describe --tags --exact-match HEAD 2>/dev/null || echo "v3.0.$(git rev-list --count HEAD)")
+          fi
+          echo "tag_name=$CUR_TAG" >> "$GITHUB_OUTPUT"
           # Previous reachable tag; fall back to second-newest v* tag.
           PREV_TAG=$(git describe --tags --abbrev=0 HEAD~1 2>/dev/null || git tag --list 'v*' --sort=-v:refname | sed -n '2p')
           if [ -z "$PREV_TAG" ]; then
@@ -106,7 +118,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           path: manager
-          name: "Manager-release"
+          pattern: "Manager-*"
           merge-multiple: true
 
       - name: Download LKM artifacts
@@ -137,7 +149,7 @@ jobs:
       - name: Check pre-release tag
         id: is_rc_tag
         run: |
-          case "${GITHUB_REF_NAME:-}" in
+          case "${{ steps.changelog.outputs.tag_name }}" in
             *-alpha* | *-beta* | *-rc*) echo "IS_RC_TAG=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "IS_RC_TAG=false" >> "$GITHUB_OUTPUT" ;;
           esac
@@ -145,6 +157,8 @@ jobs:
       - name: release
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ steps.changelog.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
           prerelease: ${{ steps.is_rc_tag.outputs.IS_RC_TAG == 'true' }}
           generate_release_notes: true
           body_path: CHANGELOG.md
