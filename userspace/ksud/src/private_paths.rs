@@ -139,6 +139,8 @@ pub fn set_enabled(enable: bool) -> Result<()> {
 
     // Stop staged KoZygisk processes before moving/deleting their working directory
     // so binaries are not unlinked while running as "(deleted)".
+    let restart_kozygisk = crate::kozygisk::is_operational()
+        && (crate::kozygisk::is_monitor_running() || crate::kozygisk::is_daemon_running());
     crate::kozygisk::stop_for_migration();
 
     if enable {
@@ -209,5 +211,10 @@ pub fn set_enabled(enable: bool) -> Result<()> {
     }
 
     let _ = crate::restorecon::lsetfilecon(defs::daemon_path(), crate::restorecon::KSU_CON);
+    if restart_kozygisk {
+        if let Err(e) = crate::kozygisk::ensure_armed() {
+            log::warn!("failed to restart KoZygisk after private-paths switch: {e:#}");
+        }
+    }
     print_status()
 }
