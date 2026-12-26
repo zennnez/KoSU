@@ -13,6 +13,49 @@ on:
           - main
           - dev
         default: dev
+      arch:
+        description: Target architecture(s) to build
+        required: false
+        type: choice
+        options:
+          - aarch64
+          - all
+          - x86_64
+          - arm
+          - riscv64
+        default: aarch64
+      build_lkm:
+        description: Build LKM (.ko) kernel modules
+        required: false
+        type: boolean
+        default: false
+      lkm_hook:
+        description: LKM hook flavor (when build_lkm is enabled)
+        required: false
+        type: choice
+        options:
+          - TRACEPOINT_HOOK
+          - TAMPER_SYSCALL_TABLE
+        default: TRACEPOINT_HOOK
+      build_type:
+        description: Manager build variant(s)
+        required: false
+        type: choice
+        options:
+          - both
+          - release
+          - debug
+        default: both
+      pack_kozygisk:
+        description: Build and embed KoZygisk
+        required: false
+        type: boolean
+        default: true
+      pack_ksuinit:
+        description: Build and embed ksuinit
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   build-manager:
@@ -20,6 +63,12 @@ jobs:
     uses: ./.github/workflows/build-manager.yml
     with:
       kozygisk_branch: ${{ inputs.kozygisk_branch || 'dev' }}
+      arch: ${{ inputs.arch || 'aarch64' }}
+      build_lkm: ${{ inputs.build_lkm == true }}
+      lkm_hook: ${{ inputs.lkm_hook || 'TRACEPOINT_HOOK' }}
+      build_type: ${{ inputs.build_type || 'both' }}
+      pack_kozygisk: ${{ inputs.pack_kozygisk != false }}
+      pack_ksuinit: ${{ inputs.pack_ksuinit != false }}
     secrets: inherit
   release:
     needs:

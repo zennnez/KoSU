@@ -57,15 +57,14 @@ jobs:
               cp "$f" ./userspace/ksud/bin/aarch64/
             done
           done
-          cp x86_64-android*-lkm/*_kernelsu.ko ./userspace/ksud/bin/x86_64/
           for d in x86_64-android*-lkm/; do
             [ -d "$d" ] || continue
-            for f in "$d"*_nomount.ko; do
+            for f in "$d"*_kernelsu.ko "$d"*_nomount.ko; do
               [ -f "$f" ] || continue
               cp "$f" ./userspace/ksud/bin/x86_64/
             done
           done
-          ls ./userspace/ksud/bin/aarch64/ ./userspace/ksud/bin/x86_64/
+          ls -la ./userspace/ksud/bin/aarch64/ ./userspace/ksud/bin/x86_64/ || true
 
       - name: Prepare ksuinit
         if: ${{ inputs.pack_ksuinit }}

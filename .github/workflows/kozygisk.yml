@@ -15,6 +15,17 @@ on:
           - main
           - dev
         default: dev
+      arch:
+        description: Target architecture(s) to package
+        required: false
+        type: choice
+        options:
+          - aarch64
+          - all
+          - x86_64
+          - arm
+          - riscv64
+        default: aarch64
   workflow_call:
     inputs:
       os:
@@ -25,6 +36,10 @@ on:
         required: false
         type: string
         default: dev
+      arch:
+        required: false
+        type: string
+        default: aarch64
 
 jobs:
   build:
@@ -100,10 +115,18 @@ jobs:
           unzip -q "$zip" -d extracted
 
           out="${GITHUB_WORKSPACE}/kozygisk"
-          mkdir -p "$out/aarch64"
-          # Shared by every architecture: the SELinux rules and the module.prop.
-          cp module/src/sepolicy.rule "$out/aarch64/kozygisk-sepolicy.rule"
-          cp extracted/module.prop "$out/aarch64/kozygisk-module.prop"
+          REQ_ARCH="${{ inputs.arch || 'aarch64' }}"
+          if [ "$REQ_ARCH" = "all" ]; then
+            ARCHS="aarch64 arm x86_64 riscv64"
+          else
+            ARCHS="$REQ_ARCH"
+          fi
+          for arch in $ARCHS; do
+            mkdir -p "$out/$arch"
+            # Shared by every architecture: the SELinux rules and the module.prop.
+            cp module/src/sepolicy.rule "$out/$arch/kozygisk-sepolicy.rule"
+            cp extracted/module.prop "$out/$arch/kozygisk-module.prop"
+          done
 
           # The 64-bit packages also carry the 32-bit loader for a 32-bit zygote.
           copy() {
@@ -113,31 +136,76 @@ jobs:
               cp "extracted/$2" "$out/$3/$4"
             fi
           }
-          copy bin/arm64-v8a/kozygiskd              bin/arm64-v8a/zygiskd              aarch64 kozygiskd
-          copy lib/arm64-v8a/libkozygisk_ptrace.so  lib/arm64-v8a/libzygisk_ptrace.so  aarch64 kozygisk-ptrace
-          copy lib/arm64-v8a/libkozygisk.so         lib/arm64-v8a/libzygisk.so         aarch64 libkozygisk.so
-          copy lib/armeabi-v7a/libkozygisk.so       lib/armeabi-v7a/libzygisk.so       aarch64 libkozygisk32.so
-          copy lib/arm64-v8a/libsys_bridge.so       ""                                 aarch64 libsys_bridge.so
-
-          test -f "$out/aarch64/kozygiskd"
-          test -f "$out/aarch64/kozygisk-ptrace"
-          test -f "$out/aarch64/libkozygisk.so"
-          test -f "$out/aarch64/libsys_bridge.so"
-
-          # The manifest ksud verifies the staged payload against. Asset names are the
-          # keys, so the hash of `kozygisk-ptrace` is what `grep kozygisk-ptrace`
-          # finds; keep the list free of the manifest itself.
-          (
-            cd "$out/aarch64"
-            rm -f kozygisk-manifest.sha256
-            sha256sum kozygiskd kozygisk-ptrace libkozygisk*.so libsys_bridge.so \
-              > kozygisk-manifest.sha256
-          )
-          ls -l "$out/aarch64"
+          for arch in $ARCHS; do
+            case "$arch" in
+              aarch64)
+                copy bin/arm64-v8a/kozygiskd              bin/arm64-v8a/zygiskd              aarch64 kozygiskd
+                copy lib/arm64-v8a/libkozygisk_ptrace.so  lib/arm64-v8a/libzygisk_ptrace.so  aarch64 kozygisk-ptrace
+                copy lib/arm64-v8a/libkozygisk.so         lib/arm64-v8a/libzygisk.so         aarch64 libkozygisk.so
+                copy lib/armeabi-v7a/libkozygisk.so       lib/armeabi-v7a/libzygisk.so       aarch64 libkozygisk32.so
+                copy lib/arm64-v8a/libsys_bridge.so       ""                                 aarch64 libsys_bridge.so
+                ;;
+              arm)
+                copy bin/armeabi-v7a/kozygiskd            bin/armeabi-v7a/zygiskd            arm kozygiskd
+                copy lib/armeabi-v7a/libkozygisk_ptrace.so lib/armeabi-v7a/libzygisk_ptrace.so arm kozygisk-ptrace
+                copy lib/armeabi-v7a/libkozygisk.so       lib/armeabi-v7a/libzygisk.so       arm libkozygisk.so
+                copy lib/armeabi-v7a/libsys_bridge.so     ""                                 arm libsys_bridge.so
+                ;;
+              x86_64)
+                copy bin/x86_64/kozygiskd                 bin/x86_64/zygiskd                 x86_64 kozygiskd
+                copy lib/x86_64/libkozygisk_ptrace.so     lib/x86_64/libzygisk_ptrace.so     x86_64 kozygisk-ptrace
+                copy lib/x86_64/libkozygisk.so            lib/x86_64/libzygisk.so            x86_64 libkozygisk.so
+                copy lib/x86/libkozygisk.so               lib/x86/libzygisk.so               x86_64 libkozygisk32.so
+                copy lib/x86_64/libsys_bridge.so          ""                                 x86_64 libsys_bridge.so
+                ;;
+              riscv64)
+                copy bin/riscv64/kozygiskd                bin/riscv64/zygiskd                riscv64 kozygiskd
+                copy lib/riscv64/libkozygisk_ptrace.so    lib/riscv64/libzygisk_ptrace.so    riscv64 kozygisk-ptrace
+                copy lib/riscv64/libkozygisk.so           lib/riscv64/libzygisk.so           riscv64 libkozygisk.so
+                copy lib/riscv64/libsys_bridge.so         ""                                 riscv64 libsys_bridge.so
+                ;;
+            esac
+            test -f "$out/$arch/kozygiskd"
+            test -f "$out/$arch/kozygisk-ptrace"
+            test -f "$out/$arch/libkozygisk.so"
+            (
+              cd "$out/$arch"
+              rm -f kozygisk-manifest.sha256
+              files=(kozygiskd kozygisk-ptrace libkozygisk*.so)
+              [ -f libsys_bridge.so ] && files+=(libsys_bridge.so)
+              sha256sum "${files[@]}" > kozygisk-manifest.sha256
+            )
+            ls -l "$out/$arch"
+          done
 
       - name: Upload aarch64 payload
+        if: inputs.arch == 'all' || inputs.arch == 'aarch64'
         uses: actions/upload-artifact@v7
         with:
           name: kozygisk-aarch64
           path: ${{ github.workspace }}/kozygisk/aarch64/*
+          if-no-files-found: error
+
+      - name: Upload arm payload
+        if: inputs.arch == 'all' || inputs.arch == 'arm'
+        uses: actions/upload-artifact@v7
+        with:
+          name: kozygisk-arm
+          path: ${{ github.workspace }}/kozygisk/arm/*
+          if-no-files-found: error
+
+      - name: Upload x86_64 payload
+        if: inputs.arch == 'all' || inputs.arch == 'x86_64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: kozygisk-x86_64
+          path: ${{ github.workspace }}/kozygisk/x86_64/*
+          if-no-files-found: error
+
+      - name: Upload riscv64 payload
+        if: inputs.arch == 'all' || inputs.arch == 'riscv64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: kozygisk-riscv64
+          path: ${{ github.workspace }}/kozygisk/riscv64/*
           if-no-files-found: error

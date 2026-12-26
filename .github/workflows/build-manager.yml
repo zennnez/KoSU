@@ -11,6 +11,49 @@ on:
           - main
           - dev
         default: dev
+      arch:
+        description: Target architecture(s) to build
+        required: false
+        type: choice
+        options:
+          - aarch64
+          - all
+          - x86_64
+          - arm
+          - riscv64
+        default: aarch64
+      build_lkm:
+        description: Build LKM (.ko) kernel modules
+        required: false
+        type: boolean
+        default: false
+      lkm_hook:
+        description: LKM hook flavor (when build_lkm is enabled)
+        required: false
+        type: choice
+        options:
+          - TRACEPOINT_HOOK
+          - TAMPER_SYSCALL_TABLE
+        default: TRACEPOINT_HOOK
+      build_type:
+        description: Manager build variant(s)
+        required: false
+        type: choice
+        options:
+          - both
+          - release
+          - debug
+        default: both
+      pack_kozygisk:
+        description: Build and embed KoZygisk
+        required: false
+        type: boolean
+        default: true
+      pack_ksuinit:
+        description: Build and embed ksuinit
+        required: false
+        type: boolean
+        default: true
   push:
     branches: [main, dev, kosu]
     paths:
@@ -33,6 +76,36 @@ on:
         required: false
         type: string
         default: dev
+      arch:
+        description: Target architecture(s) to build
+        required: false
+        type: string
+        default: aarch64
+      build_lkm:
+        description: Build LKM (.ko) kernel modules
+        required: false
+        type: boolean
+        default: false
+      lkm_hook:
+        description: LKM hook flavor (when build_lkm is enabled)
+        required: false
+        type: string
+        default: TRACEPOINT_HOOK
+      build_type:
+        description: Manager build variant(s)
+        required: false
+        type: string
+        default: both
+      pack_kozygisk:
+        description: Build and embed KoZygisk
+        required: false
+        type: boolean
+        default: true
+      pack_ksuinit:
+        description: Build and embed ksuinit
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   prepare:
@@ -45,6 +118,10 @@ jobs:
       keystore_password: ${{ steps.gen.outputs.keystore_password }}
       key_password: ${{ steps.gen.outputs.key_password }}
       spoofed_package_name: ${{ steps.pkg.outputs.spoofed_package_name }}
+      ksud_targets: ${{ steps.cfg.outputs.ksud_targets }}
+      repack_abis: ${{ steps.cfg.outputs.repack_abis }}
+      lkm_arch: ${{ steps.cfg.outputs.lkm_arch }}
+      build_types: ${{ steps.cfg.outputs.build_types }}
     steps:
       - name: Generate temporary keystore
         if: github.event_name == 'pull_request'
@@ -101,53 +178,85 @@ jobs:
           SPOOFED_PACKAGE_NAME="${word1}.${word2}.${word3}"
           echo "spoofed_package_name=$SPOOFED_PACKAGE_NAME" >> $GITHUB_OUTPUT
 
-  # Skipped on kosu: kernel builds are integrated GKI/OGKI, not LKM.
-  # build-lkm:
-  #   needs: prepare
-  #   uses: ./.github/workflows/build-lkm.yml
-  #   with:
-  #     expected_pr_build_size: ${{ needs.prepare.outputs.expected_size || '' }}
-  #     expected_pr_build_hash: ${{ needs.prepare.outputs.expected_hash || '' }}
-  #   secrets: inherit
+      - name: Resolve build configuration
+        id: cfg
+        run: |
+          ARCH="${{ inputs.arch || 'aarch64' }}"
+          case "$ARCH" in
+            all)
+              echo 'ksud_targets=["aarch64-linux-android","x86_64-linux-android","armv7-linux-androideabi","riscv64-linux-android"]' >> $GITHUB_OUTPUT
+              echo 'repack_abis=-a arm64-v8a -a armeabi-v7a -a x86_64 -a riscv64' >> $GITHUB_OUTPUT
+              echo 'lkm_arch=all' >> $GITHUB_OUTPUT
+              ;;
+            x86_64)
+              echo 'ksud_targets=["x86_64-linux-android"]' >> $GITHUB_OUTPUT
+              echo 'repack_abis=-a x86_64' >> $GITHUB_OUTPUT
+              echo 'lkm_arch=x86_64' >> $GITHUB_OUTPUT
+              ;;
+            arm)
+              echo 'ksud_targets=["armv7-linux-androideabi"]' >> $GITHUB_OUTPUT
+              echo 'repack_abis=-a armeabi-v7a' >> $GITHUB_OUTPUT
+              echo 'lkm_arch=arm64' >> $GITHUB_OUTPUT
+              ;;
+            riscv64)
+              echo 'ksud_targets=["riscv64-linux-android"]' >> $GITHUB_OUTPUT
+              echo 'repack_abis=-a riscv64' >> $GITHUB_OUTPUT
+              echo 'lkm_arch=arm64' >> $GITHUB_OUTPUT
+              ;;
+            *)
+              echo 'ksud_targets=["aarch64-linux-android"]' >> $GITHUB_OUTPUT
+              echo 'repack_abis=-a arm64-v8a' >> $GITHUB_OUTPUT
+              echo 'lkm_arch=arm64' >> $GITHUB_OUTPUT
+              ;;
+          esac
 
-  # The tamper syscall-table hook is a legacy-only kernel feature: dev's
-  # Kconfig has no KSU_TAMPER_SYSCALL_TABLE, so a second matrix with that hook
-  # would just rebuild the normal module under a misleading "-tamper" name.
-  # Re-enable this job once the kernel side is ported.
-  #
-  # build-lkm-tamper:
-  #   needs: prepare
-  #   uses: ./.github/workflows/build-lkm.yml
-  #   with:
-  #     expected_pr_build_size: ${{ needs.prepare.outputs.expected_size || '' }}
-  #     expected_pr_build_hash: ${{ needs.prepare.outputs.expected_hash || '' }}
-  #     hook: TAMPER_SYSCALL_TABLE
-  #   secrets: inherit
+          BTYPE="${{ inputs.build_type || 'both' }}"
+          case "$BTYPE" in
+            release) echo 'build_types=["release"]' >> $GITHUB_OUTPUT ;;
+            debug)   echo 'build_types=["debug"]' >> $GITHUB_OUTPUT ;;
+            *)       echo 'build_types=["release","debug"]' >> $GITHUB_OUTPUT ;;
+          esac
+
+  build-lkm:
+    needs: prepare
+    if: (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')) && (inputs.build_lkm == true)
+    uses: ./.github/workflows/build-lkm.yml
+    with:
+      expected_pr_build_size: ${{ needs.prepare.outputs.expected_size || '' }}
+      expected_pr_build_hash: ${{ needs.prepare.outputs.expected_hash || '' }}
+      hook: ${{ inputs.lkm_hook || 'TRACEPOINT_HOOK' }}
+      arch: ${{ needs.prepare.outputs.lkm_arch }}
+    secrets: inherit
 
   build-ksuinit:
-    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
+    if: (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')) && (inputs.pack_ksuinit != false)
     uses: ./.github/workflows/ksuinit.yml
+    with:
+      arch: ${{ inputs.arch || 'aarch64' }}
 
   # KoZygisk is the built-in engine. ksud embeds its per-ABI payload, so this
   # job has to finish before ksud builds.
   build-kozygisk:
-    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
+    if: (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')) && (inputs.pack_kozygisk != false)
     uses: ./.github/workflows/kozygisk.yml
     with:
       kozygisk_branch: ${{ inputs.kozygisk_branch || 'dev' }}
+      arch: ${{ inputs.arch || 'aarch64' }}
 
   build-ksud:
-    needs: [build-ksuinit, build-kozygisk]
+    needs: [prepare, build-ksuinit, build-kozygisk, build-lkm]
+    if: always() && needs.prepare.result == 'success' && (needs.build-ksuinit.result == 'success' || needs.build-ksuinit.result == 'skipped') && (needs.build-kozygisk.result == 'success' || needs.build-kozygisk.result == 'skipped') && (needs.build-lkm.result == 'success' || needs.build-lkm.result == 'skipped')
     strategy:
       matrix:
-        target:
-          - aarch64-linux-android
+        target: ${{ fromJson(needs.prepare.outputs.ksud_targets) }}
         os: [ubuntu-latest]
     uses: ./.github/workflows/ksud.yml
     with:
       target: ${{ matrix.target }}
       os: ${{ matrix.os }}
-      pack_lkm: false
+      pack_lkm: ${{ inputs.build_lkm == true }}
+      pack_ksuinit: ${{ inputs.pack_ksuinit != false }}
+      pack_kozygisk: ${{ inputs.pack_kozygisk != false }}
 
   build-manager:
     needs: [prepare]
@@ -156,11 +265,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - manager_type: "normal"
-            build_type: "release"
-          - manager_type: "normal"
-            build_type: "debug"
+        manager_type: ["normal"]
+        build_type: ${{ fromJson(needs.prepare.outputs.build_types) }}
     defaults:
       run:
         working-directory: ./manager
@@ -240,17 +346,14 @@ jobs:
           if-no-files-found: ignore
 
   repack-manager:
-    if: always() && needs.build-manager.result == 'success' && needs.build-ksud.result == 'success'
+    if: always() && needs.prepare.result == 'success' && needs.build-manager.result == 'success' && needs.build-ksud.result == 'success'
     needs: [build-manager, build-ksud, prepare]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - manager_type: "normal"
-            build_type: "release"
-          - manager_type: "normal"
-            build_type: "debug"
+        manager_type: ["normal"]
+        build_type: ${{ fromJson(needs.prepare.outputs.build_types) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -272,11 +375,11 @@ jobs:
             name: ${{ steps.determine.outputs.title }}-gradle-${{ matrix.build_type }}
             path: artifacts/${{ steps.determine.outputs.title }}-gradle-${{ matrix.build_type }}
       
-      - name: Download arm64 ksud
+      - name: Download ksud artifacts
         uses: actions/download-artifact@v8
         with:
-          name: ksud-aarch64-linux-android
-          path: artifacts/ksud-aarch64-linux-android
+          pattern: "ksud-*"
+          path: artifacts
 
       - name: Place manager apk and ksud artifacts
         run: |
@@ -286,10 +389,14 @@ jobs:
           test -n "$APKS"
           cp -f $APKS manager/app/build/outputs/apk/${{ matrix.build_type }}/
 
-          mkdir -p target/aarch64-linux-android/release
-          ARM64_KSUD=$(find artifacts/ksud-aarch64-linux-android -type f -name ksud | head -n 1)
-          test -n "$ARM64_KSUD"
-          cp -f "$ARM64_KSUD" target/aarch64-linux-android/release/ksud
+          for triple in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android riscv64-linux-android; do
+            if [ -d "artifacts/ksud-$triple" ]; then
+              mkdir -p "target/$triple/release"
+              KSUD_BIN=$(find "artifacts/ksud-$triple" -type f -name ksud | head -n 1)
+              test -n "$KSUD_BIN"
+              cp -f "$KSUD_BIN" "target/$triple/release/ksud"
+            fi
+          done
 
       - name: Prepare signing inputs
         run: |
@@ -303,7 +410,7 @@ jobs:
           python3 repack_apk_multi.py repack \
             -b ${{ matrix.build_type }} \
             -t release \
-            -a arm64-v8a \
+            ${{ needs.prepare.outputs.repack_abis }} \
             -K "$SIGN_KEYSTORE_FILE" \
             -A "$SIGN_KEY_ALIAS" \
             -P "$SIGN_KEYSTORE_PASSWORD" \
@@ -364,10 +471,10 @@ jobs:
           path: telegram-bot-api-binary
 
   upload-telegram:
-    needs: [repack-manager, telegram-bot-api]
+    needs: [prepare, repack-manager, telegram-bot-api]
     # Skip Telegram posts for the upstream mirror branch (synced from ReSukiSU);
     # only our own branches/tags announce builds.
-    if: github.event_name != 'pull_request' && github.event_name != 'workflow_call' && github.ref_name != 'UPSTREAM'
+    if: github.event_name != 'pull_request' && github.event_name != 'workflow_call' && github.ref_name != 'UPSTREAM' && contains(needs.prepare.outputs.build_types, 'release')
     runs-on: ubuntu-latest
     strategy:
       matrix:

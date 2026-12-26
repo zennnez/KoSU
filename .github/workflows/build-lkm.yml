@@ -17,6 +17,11 @@ on:
         required: false
         default: 'TRACEPOINT_HOOK'
         type: string
+      arch:
+        description: 'LKM architecture (all, arm64, x86_64)'
+        required: false
+        default: 'all'
+        type: string
   workflow_dispatch:
     inputs:
       hook:
@@ -27,8 +32,30 @@ on:
         options:
           - TRACEPOINT_HOOK
           - TAMPER_SYSCALL_TABLE
+      arch:
+        description: 'LKM architecture'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - arm64
+          - x86_64
 jobs:
+  prepare-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      arch_list: ${{ steps.arch.outputs.arch_list }}
+    steps:
+      - id: arch
+        run: |
+          case "${{ inputs.arch || 'all' }}" in
+            arm64)  echo 'arch_list=["arm64"]' >> "$GITHUB_OUTPUT" ;;
+            x86_64) echo 'arch_list=["x86_64"]' >> "$GITHUB_OUTPUT" ;;
+            *)      echo 'arch_list=["arm64","x86_64"]' >> "$GITHUB_OUTPUT" ;;
+          esac
   build-lkm:
+    needs: prepare-matrix
     strategy:
       fail-fast: false
       matrix:
@@ -41,9 +68,7 @@ jobs:
           - android15-6.6
           - android16-6.12
           - android17-6.18
-        arch:
-          - arm64
-          - x86_64
+        arch: ${{ fromJson(needs.prepare-matrix.outputs.arch_list) }}
     uses: ./.github/workflows/ddk-lkm.yml
     with:
       kmi: ${{ matrix.kmi }}
