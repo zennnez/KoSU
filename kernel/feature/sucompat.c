@@ -275,6 +275,7 @@ long ksu_handle_execveat_sucompat(const char __user **filename_user, int orig_nr
 }
 
 #ifndef CONFIG_KSU_TRACEPOINT_HOOK
+#ifdef CONFIG_KSU_MANUAL_HOOK
 /*
  * Manual hook entry points.  These are called from the patched kernel source
  * (see tools/manual_hook_check.mk and docs/old-kernels.md).
@@ -338,6 +339,67 @@ int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags)
 
     return 0;
 }
+#else
+int ksu_handle_faccessat(int *dfd, struct filename **filename, int *mode, int *__unused_flags)
+{
+    const struct cred *old_cred;
+
+    if (!ksu_su_compat_enabled)
+        return 0;
+
+    if (!ksu_is_allow_uid_for_current(current_uid().val))
+        return 0;
+
+    if (unlikely(!filename || IS_ERR_OR_NULL(*filename) || (*filename)->name == NULL))
+        return 0;
+
+    if (likely(memcmp((*filename)->name, su_path, sizeof(su_path))))
+        return 0;
+
+    old_cred = override_creds(ksu_cred);
+    if (is_ksud_exists()) {
+        pr_info("ksu_handle_faccessat: su->sh!\n");
+        memcpy((void *)((*filename)->name), SH_PATH, sizeof(SH_PATH));
+    }
+    revert_creds(old_cred);
+    return 0;
+}
+
+int ksu_handle_stat(int *dfd, struct filename **filename, int *flags)
+{
+    const struct cred *old_cred;
+
+    if (!ksu_su_compat_enabled)
+        return 0;
+
+    if (!ksu_is_allow_uid_for_current(current_uid().val))
+        return 0;
+
+    if (unlikely(!filename || IS_ERR_OR_NULL(*filename) || (*filename)->name == NULL))
+        return 0;
+
+    if (likely(memcmp((*filename)->name, su_path, sizeof(su_path))))
+        return 0;
+
+    old_cred = override_creds(ksu_cred);
+    if (is_ksud_exists()) {
+        pr_info("ksu_handle_stat: su->sh!\n");
+        memcpy((void *)((*filename)->name), SH_PATH, sizeof(SH_PATH));
+    }
+    revert_creds(old_cred);
+    return 0;
+}
+
+int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr,
+                                      void *argv_user, void *envp_user,
+                                      int *flags, int *retval)
+{
+    if (retval && *retval >= 0) {
+        (void)ksu_install_su_fd();
+    }
+    return 0;
+}
+#endif // CONFIG_KSU_MANUAL_HOOK
 
 int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)
 {

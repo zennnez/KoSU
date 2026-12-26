@@ -654,6 +654,17 @@ void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_pt
         ksu_adjust_init_rc_size((void __user *)*statbuf_ptr + offsetof(struct stat64, st_size), sizeof(long));
 }
 #endif
+
+#ifdef CONFIG_KSU_SUSFS
+DEFINE_STATIC_KEY_TRUE(ksu_is_init_rc_hook_enabled);
+DEFINE_STATIC_KEY_TRUE(ksu_is_input_hook_enabled);
+
+void ksu_handle_vfs_fstat(int fd, loff_t *kstat_size_ptr)
+{
+    if (kstat_size_ptr && ksu_stat_is_init_rc((unsigned int)fd))
+        *kstat_size_ptr += ksu_rc_len + module_rc_len;
+}
+#endif // CONFIG_KSU_SUSFS
 #endif // !CONFIG_KSU_TRACEPOINT_HOOK
 
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK

@@ -50,7 +50,13 @@
 
 static DEFINE_MUTEX(selinux_hide_mutex);
 static bool ksu_selinux_hide_enabled __read_mostly = false;
-static bool ksu_selinux_hide_running __read_mostly = false;
+#ifdef CONFIG_KSU_SUSFS
+#define KSU_SUSFS_STATIC
+#else
+#define KSU_SUSFS_STATIC static
+#endif
+
+KSU_SUSFS_STATIC bool ksu_selinux_hide_running __read_mostly = false;
 static bool ksu_selinux_hide_keep_backup __read_mostly = false;
 
 enum sel_inos {
@@ -113,7 +119,7 @@ static write_op_fn orig_context_write, orig_access_write;
 #define ksu_task_security_struct cred_security_struct
 #endif
 
-static ssize_t my_write_context(struct file *file, char *buf, size_t size)
+KSU_SUSFS_STATIC ssize_t my_write_context(struct file *file, char *buf, size_t size)
 {
     // apply to all app uids
     if (likely(current_uid().val < 10000)) {
@@ -151,7 +157,7 @@ out:
     return length;
 }
 
-static ssize_t my_write_access(struct file *file, char *buf, size_t size)
+KSU_SUSFS_STATIC ssize_t my_write_access(struct file *file, char *buf, size_t size)
 {
     // apply to all app uids
     if (likely(current_uid().val < 10000)) {
@@ -208,7 +214,7 @@ out:
     return length;
 }
 
-static int my_setprocattr(const char *name, void *value, size_t size);
+KSU_SUSFS_STATIC int my_setprocattr(const char *name, void *value, size_t size);
 struct ksu_lsm_hook selinux_setprocattr_hook = KSU_LSM_HOOK_INIT(setprocattr, "selinux_setprocattr", my_setprocattr, 0);
 
 /*
@@ -250,7 +256,7 @@ static u32 ptrace_parent_sid(void)
 }
 
 typedef int (*setprocattr_fn)(const char *name, void *value, size_t size);
-static int __nocfi my_setprocattr(const char *name, void *value, size_t size)
+KSU_SUSFS_STATIC int __nocfi my_setprocattr(const char *name, void *value, size_t size)
 {
     if (likely(current_uid().val < 10000)) {
         goto call_orig;
@@ -452,10 +458,10 @@ static int selinux_hide_init_setxattr()
     return 0;
 }
 
-static DEFINE_STATIC_KEY_FALSE(fake_status_initialize_key);
-static struct page *fake_status = NULL;
+KSU_SUSFS_STATIC DEFINE_STATIC_KEY_FALSE(fake_status_initialize_key);
+KSU_SUSFS_STATIC struct page *fake_status = NULL;
 
-static void initialize_fake_status()
+KSU_SUSFS_STATIC void initialize_fake_status()
 {
     mutex_lock(&selinux_state.status_lock);
     if (fake_status)
