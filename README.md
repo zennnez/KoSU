@@ -48,8 +48,10 @@ kernel extension center, without a pile of companion apps.
 1. Kernel-based `su` with per-app profiles and temporary root grants.
 2. [App Profile](https://sukisu.org/guide/app-profile): keep root access in a cage.
 3. KPM support (`CONFIG_KPM=y`), with an APatch compatibility layer in progress.
-4. KoZygisk — a built-in Zygisk engine, so no separate Zygisk module is
-   needed; running status is shown right on the home screen.
+4. KoZygisk — a built-in Zygisk engine (`ksud kozygisk`) with `libsys_bridge.so`
+   low-trace `init` monitoring, CleanNs mount hiding, bootloop guard and
+   quarantine, so no separate Zygisk module is needed; running status is shown
+   right on the home screen.
 5. Theme Store: browse, install and submit themes, with multi-source mirrors,
    author authorization and review.
 6. Kernel Extension Center: CPU/vvar spoofing, AVC log spoofing, version
@@ -82,9 +84,15 @@ kernel extension center, without a pile of companion apps.
 13. Hiding: SUSFS root hiding plus kernel-extension mount view hiding
     (overlayfs/bind) and CPU/vvar spoofing, AVC log spoofing and version
     spoofing — all from the Kernel Extension Center, no separate module needed.
-14. Stealth mode: `ksud stealth enable/disable` (and a manager toggle) hides
-    KoSU's presence from detection apps — process name, package, zygote and
-    mount-visible footprints all go quiet.
+14. Stealth mode & Private Paths:
+    - **Stealth mode** (`ksud stealth enable/disable` and a manager toggle) hides
+      KoSU's presence from detection apps — process name, package, zygote and
+      mount-visible footprints all go quiet.
+    - **Private paths** (`ksud private-paths enable/disable` and a Settings
+      toggle, **OFF** by default) switches between standard paths
+      (`/data/adb/{ksud,ksu,modules,modules_update}`) and private paths
+      (`/data/adb/{.ko,ko,pmods,pmods_update}`), migrating data and modules
+      bidirectionally and syncing kernel path redirection without a reboot.
 15. Module convenience: batch install, disable-all / uninstall-all, per-module
     action scripts, backup/restore of module state, and hot install so modules
     land without a reboot.
@@ -125,11 +133,11 @@ support. Kernel-side features need a KoSU kernel.
 Run this in the **root of your kernel source**:
 
 ```bash
-# Latest tag (recommended)
+# Latest main branch (recommended)
 curl -LSs "https://raw.githubusercontent.com/zennnez/KoSU/main/kernel/setup.sh" | bash -
 
 # A specific branch or tag
-curl -LSs "https://raw.githubusercontent.com/zennnez/KoSU/main/kernel/setup.sh" | bash -s dev
+curl -LSs "https://raw.githubusercontent.com/zennnez/KoSU/main/kernel/setup.sh" | bash -s main
 ```
 
 Then enable `CONFIG_KSU` — and `CONFIG_KPM` on 64-bit kernels for KPM.
@@ -167,7 +175,7 @@ just bk   # ksud only
 - The anime `ic_launcher*` icon files are covered by
   [`LICENSE_icon_English`](LICENSE_icon_English) /
   [`LICENSE_icon_SC`](LICENSE_icon_SC), authored by 怡子曰曰 and owned by 明风OuO.
-- The KoSU logo (`docs/KoSU*.svg`) is original artwork for this project.
+- The KoSU logos (`docs/KoSU-light.png` and `docs/KoSU-dark.png`) and the Punch launcher/splash vector mark are used for this project.
 - Everything else is [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html).
 
 ## Acknowledgements
