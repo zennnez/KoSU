@@ -4,11 +4,22 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      kozygisk_branch:
+        description: KoZygisk branch to build
+        required: false
+        type: choice
+        options:
+          - main
+          - dev
+        default: dev
 
 jobs:
   build-manager:
     if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
     uses: ./.github/workflows/build-manager.yml
+    with:
+      kozygisk_branch: ${{ inputs.kozygisk_branch || 'dev' }}
     secrets: inherit
   release:
     needs:

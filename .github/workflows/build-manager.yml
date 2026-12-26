@@ -27,6 +27,12 @@ on:
       - 'scripts/ksubot.py'
   pull_request:
   workflow_call:
+    inputs:
+      kozygisk_branch:
+        description: KoZygisk branch to build
+        required: false
+        type: string
+        default: dev
 
 jobs:
   prepare:
