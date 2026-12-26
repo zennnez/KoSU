@@ -72,9 +72,28 @@ static const struct ksu_feature_handler su_compat_handler = {
     .set_handler = su_compat_feature_set,
 };
 
+static const char *resolve_ksud_path(void)
+{
+    struct path path;
+    const char *primary = ksu_ksud_path();
+    const char *fallback = ksu_is_private_paths_enabled() ? KSUD_PATH : KSUD_PRIVATE_PATH;
+
+    if (kern_path(primary, 0, &path) == 0) {
+        path_put(&path);
+        return primary;
+    }
+    if (kern_path(fallback, 0, &path) == 0) {
+        path_put(&path);
+        return fallback;
+    }
+    return NULL;
+}
+
 static char __user *ksud_user_path(void)
 {
-    const char *path = ksu_ksud_path();
+    const char *path = resolve_ksud_path();
+    if (!path)
+        path = ksu_ksud_path();
 
     return userspace_stack_buffer(path, strlen(path) + 1);
 }
@@ -102,13 +121,7 @@ static const char su_path[] = SU_PATH;
 
 static bool is_ksud_exists()
 {
-    struct path path;
-
-    if (kern_path(ksu_ksud_path(), 0, &path) < 0) {
-        return false;
-    }
-    path_put(&path);
-    return true;
+    return resolve_ksud_path() != NULL;
 }
 
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
@@ -228,7 +241,10 @@ static long ksu_handle_execve_sucompat_common(const char __user **filename_user,
     }
 
     old_cred = override_creds(ksu_cred);
-    ksud_file = filp_open(ksu_ksud_path(), O_PATH, 0);
+    {
+        const char *kpath = resolve_ksud_path();
+        ksud_file = kpath ? filp_open(kpath, O_PATH, 0) : ERR_PTR(-ENOENT);
+    }
     revert_creds(old_cred);
     if (IS_ERR(ksud_file)) {
         pr_err("open ksud err: %ld\n", PTR_ERR(ksud_file));
@@ -447,19 +463,19 @@ int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *
         return -EINVAL;
 
     old_cred = override_creds(ksu_cred);
-    if (!is_ksud_exists()) {
-        pr_info("no ksud found, don't process execve for su!\n");
-        revert_creds(old_cred);
-        return -EINVAL;
-    }
-    revert_creds(old_cred);
-
-    pr_info("do_execveat_common su found\n");
-
-    escape_with_root_profile();
-    // Both KSUD_PATH and KSUD_PRIVATE_PATH are <= sizeof(SU_PATH), so this stays in place.
     {
-        const char *ksud_path = ksu_ksud_path();
+        const char *ksud_path = resolve_ksud_path();
+        if (!ksud_path) {
+            pr_info("no ksud found, don't process execve for su!\n");
+            revert_creds(old_cred);
+            return -EINVAL;
+        }
+        revert_creds(old_cred);
+
+        pr_info("do_execveat_common su found\n");
+
+        escape_with_root_profile();
+        // Both KSUD_PATH and KSUD_PRIVATE_PATH are <= sizeof(SU_PATH), so this stays in place.
         memcpy((void *)filename->name, ksud_path, strlen(ksud_path) + 1);
     }
 

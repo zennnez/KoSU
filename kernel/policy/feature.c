@@ -328,7 +328,6 @@ static int private_paths_feature_set(u64 value)
 {
     bool enable = value != 0;
     ksu_set_private_paths_enabled(enable);
-    ksu_persistent_allow_list();
     pr_info("feature: private_paths set to %d\n", enable ? 1 : 0);
     return 0;
 }

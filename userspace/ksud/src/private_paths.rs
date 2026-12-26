@@ -3,7 +3,7 @@
 
 use anyhow::{Context, Result};
 use std::fs;
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{symlink, FileTypeExt};
 use std::path::Path;
 use std::process::Command;
 
@@ -28,6 +28,10 @@ fn copy_contents(src: &Path, dst: &Path) -> Result<()> {
     for entry in fs::read_dir(src)? {
         let entry = entry?;
         let src_item = entry.path();
+        let ft = entry.file_type()?;
+        if ft.is_socket() || ft.is_fifo() || ft.is_block_device() || ft.is_char_device() {
+            continue;
+        }
         let name = entry.file_name();
         let dst_item = dst.join(&name);
         if dst_item.exists() {
@@ -49,6 +53,21 @@ fn copy_contents(src: &Path, dst: &Path) -> Result<()> {
             .with_context(|| format!("failed to copy {} to {}", src_item.display(), dst_item.display()))?;
         if !status.success() {
             anyhow::bail!("cp -af {} {} exited with {status}", src_item.display(), dst_item.display());
+        }
+    }
+    Ok(())
+}
+
+fn ensure_daemon_at(dst: &Path) -> Result<()> {
+    if dst.exists() {
+        return Ok(());
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        copy_file_if_exists(&exe, dst)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(dst, fs::Permissions::from_mode(0o755));
         }
     }
     Ok(())
@@ -118,6 +137,10 @@ pub fn set_enabled(enable: bool) -> Result<()> {
         return print_status();
     }
 
+    // Stop staged KoZygisk processes before moving/deleting their working directory
+    // so binaries are not unlinked while running as "(deleted)".
+    crate::kozygisk::stop_for_migration();
+
     if enable {
         // Migrate standard -> private while kernel redirect is still OFF.
         copy_contents(Path::new(STD_WORKING), Path::new(PRIV_WORKING))?;
@@ -130,6 +153,7 @@ pub fn set_enabled(enable: bool) -> Result<()> {
         copy_contents(Path::new(STD_MODULES), Path::new(PRIV_MODULES))?;
         copy_contents(Path::new(STD_MODULES_UPDATE), Path::new(PRIV_MODULES_UPDATE))?;
         copy_file_if_exists(Path::new(STD_DAEMON), Path::new(PRIV_DAEMON))?;
+        ensure_daemon_at(Path::new(PRIV_DAEMON))?;
         if new_bin.is_dir() {
             refresh_bin_links(&new_bin, PRIV_DAEMON, "ksud", "kod");
         }
@@ -150,16 +174,25 @@ pub fn set_enabled(enable: bool) -> Result<()> {
         // Turn kernel redirect OFF first so copies hit real paths cleanly.
         let _ = ksucalls::set_feature(defs::PRIVATE_PATHS_FEATURE_ID, 0);
 
-        copy_contents(Path::new(PRIV_WORKING), Path::new(STD_WORKING))?;
-        let old_bin = Path::new(STD_WORKING).join(PRIV_BIN);
-        let new_bin = Path::new(STD_WORKING).join(STD_BIN);
-        if old_bin.is_dir() {
-            copy_contents(&old_bin, &new_bin)?;
-            let _ = fs::remove_dir_all(&old_bin);
+        let copy_res: Result<()> = (|| {
+            copy_contents(Path::new(PRIV_WORKING), Path::new(STD_WORKING))?;
+            let old_bin = Path::new(STD_WORKING).join(PRIV_BIN);
+            let new_bin = Path::new(STD_WORKING).join(STD_BIN);
+            if old_bin.is_dir() {
+                copy_contents(&old_bin, &new_bin)?;
+                let _ = fs::remove_dir_all(&old_bin);
+            }
+            copy_contents(Path::new(PRIV_MODULES), Path::new(STD_MODULES))?;
+            copy_contents(Path::new(PRIV_MODULES_UPDATE), Path::new(STD_MODULES_UPDATE))?;
+            copy_file_if_exists(Path::new(PRIV_DAEMON), Path::new(STD_DAEMON))?;
+            ensure_daemon_at(Path::new(STD_DAEMON))?;
+            Ok(())
+        })();
+        if let Err(e) = copy_res {
+            sync_kernel_feature();
+            return Err(e);
         }
-        copy_contents(Path::new(PRIV_MODULES), Path::new(STD_MODULES))?;
-        copy_contents(Path::new(PRIV_MODULES_UPDATE), Path::new(STD_MODULES_UPDATE))?;
-        copy_file_if_exists(Path::new(PRIV_DAEMON), Path::new(STD_DAEMON))?;
+        let new_bin = Path::new(STD_WORKING).join(STD_BIN);
         if new_bin.is_dir() {
             refresh_bin_links(&new_bin, STD_DAEMON, "kod", "ksud");
         }

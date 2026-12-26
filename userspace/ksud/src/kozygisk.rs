@@ -1448,7 +1448,7 @@ fn start_switched() -> Result<()> {
 fn rollback(was_enabled: bool, providers: &[PathBuf]) {
     // Our monitor may already own init; the provider's cannot start until it lets go.
     let _ = shutdown();
-    if !was_enabled {
+    if !was_enabled && providers.iter().any(|p| provider_dir_running(p)) {
         let _ = disable();
     }
     restore_provider(providers);
@@ -1999,6 +1999,11 @@ pub fn ensure_armed() -> Result<()> {
 /// A monitor that stays alive is reported as an error: it still traces init, so a soft
 /// reboot would replay post-fs-data against a traced init and every later switch would
 /// be refused by the kernel.
+pub fn stop_for_migration() {
+    let _ = shutdown();
+    stop_staged_processes();
+}
+
 pub fn shutdown() -> Result<()> {
     let Some(daemon_bin) = daemon_bin_path() else {
         return Ok(());

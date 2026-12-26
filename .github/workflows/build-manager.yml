@@ -10,7 +10,7 @@ on:
         options:
           - main
           - dev
-        default: dev
+        default: main
       arch:
         description: Target architecture(s) to build
         required: false
@@ -75,7 +75,7 @@ on:
         description: KoZygisk branch to build
         required: false
         type: string
-        default: dev
+        default: main
       arch:
         description: Target architecture(s) to build
         required: false
@@ -240,7 +240,7 @@ jobs:
     if: (github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')) && (inputs.pack_kozygisk != false)
     uses: ./.github/workflows/kozygisk.yml
     with:
-      kozygisk_branch: ${{ inputs.kozygisk_branch || 'dev' }}
+      kozygisk_branch: ${{ inputs.kozygisk_branch || 'main' }}
       arch: ${{ inputs.arch || 'aarch64' }}
 
   build-ksud:
