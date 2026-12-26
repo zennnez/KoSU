@@ -96,7 +96,7 @@ fn validate_config_count(config: &HashMap<String, String>) -> Result<()> {
 
 /// Get the config directory path for a module
 fn get_config_dir(module_id: &str) -> PathBuf {
-    Path::new(defs::MODULE_CONFIG_DIR).join(module_id)
+    Path::new(defs::module_config_dir()).join(module_id)
 }
 
 /// Get the config file path for a module
@@ -386,7 +386,7 @@ pub fn merge_configs(module_id: &str) -> Result<HashMap<String, String>> {
 /// Get all module configs (for iteration)
 /// Loads all configs in a single pass to minimize I/O overhead
 pub fn get_all_module_configs() -> Result<HashMap<String, HashMap<String, String>>> {
-    let config_root = Path::new(defs::MODULE_CONFIG_DIR);
+    let config_root = Path::new(defs::module_config_dir());
 
     if !config_root.exists() {
         return Ok(HashMap::new());
@@ -424,7 +424,7 @@ pub fn get_all_module_configs() -> Result<HashMap<String, HashMap<String, String
 
 /// Clear all temporary configs (called during post-fs-data)
 pub fn clear_all_temp_configs() -> Result<()> {
-    let config_root = Path::new(defs::MODULE_CONFIG_DIR);
+    let config_root = Path::new(defs::module_config_dir());
 
     if !config_root.exists() {
         debug!("Config directory does not exist, nothing to clear");

@@ -10,90 +10,6 @@ use anyhow::{Context, Result};
 use log::{error, info, warn};
 use std::{path::Path, time::Instant};
 
-fn migrate_legacy_ksu_data() {
-    let legacy_ksu = Path::new("/data/adb/ksu");
-    let ko_dir = Path::new(defs::WORKING_DIR);
-    let _ = utils::ensure_dir_exists(ko_dir);
-    if legacy_ksu.is_dir() {
-        for item in [
-            ".allowlist",
-            "profile",
-            "module_configs",
-            ".dynamic_managers",
-            "stealth",
-            ".feature_config",
-        ] {
-            let src = legacy_ksu.join(item);
-            let dst = ko_dir.join(item);
-            if src.exists() {
-                if !dst.exists() {
-                    let status = std::process::Command::new("cp")
-                        .args(["-af"])
-                        .arg(&src)
-                        .arg(&dst)
-                        .status();
-                    match status {
-                        Ok(s) if s.success() => {
-                            info!("migrated legacy {item} into {}", defs::WORKING_DIR);
-                            let _ = if src.is_dir() {
-                                std::fs::remove_dir_all(&src)
-                            } else {
-                                std::fs::remove_file(&src)
-                            };
-                        }
-                        _ => warn!("failed to migrate legacy {item} from /data/adb/ksu"),
-                    }
-                } else {
-                    let _ = if src.is_dir() {
-                        std::fs::remove_dir_all(&src)
-                    } else {
-                        std::fs::remove_file(&src)
-                    };
-                }
-            }
-        }
-        let _ = std::fs::remove_dir_all(legacy_ksu);
-    }
-
-    let legacy_mods = Path::new("/data/adb/modules");
-    let pmods_dir = Path::new(defs::MODULE_DIR);
-    let _ = utils::ensure_dir_exists(pmods_dir);
-    if legacy_mods.is_dir()
-        && let Ok(entries) = std::fs::read_dir(legacy_mods)
-    {
-        for entry in entries.flatten() {
-            let src = entry.path();
-            let name = entry.file_name();
-            if name == "lost+found" || !src.is_dir() {
-                continue;
-            }
-            let dst = pmods_dir.join(&name);
-            if !dst.exists() {
-                let status = std::process::Command::new("cp")
-                    .args(["-af"])
-                    .arg(&src)
-                    .arg(&dst)
-                    .status();
-                match status {
-                    Ok(s) if s.success() => {
-                        info!("migrated legacy module {:?} into {}", name, defs::MODULE_DIR);
-                        let _ = std::fs::remove_dir_all(&src);
-                    }
-                    _ => warn!("failed to migrate legacy module {:?}", name),
-                }
-            } else {
-                let _ = std::fs::remove_dir_all(&src);
-            }
-        }
-        let _ = std::fs::remove_dir_all(legacy_mods);
-    }
-
-    let legacy_mods_update = Path::new("/data/adb/modules_update");
-    if legacy_mods_update.is_dir() {
-        let _ = std::fs::remove_dir_all(legacy_mods_update);
-    }
-}
-
 /// Run a built-in Zygisk boot step. A failure is logged, never propagated: a broken
 /// built-in Zygisk must not abort the module stage.
 fn kozygisk_step(step: &str, action: impl FnOnce() -> Result<()>) {
@@ -150,7 +66,7 @@ pub fn on_post_fs_data() -> Result<()> {
         }
     }
 
-    migrate_legacy_ksu_data();
+    crate::private_paths::sync_kernel_feature();
 
     assets::ensure_binaries(true).with_context(|| "Failed to extract bin assets")?;
 
@@ -372,7 +288,7 @@ fn catch_bootlog(logname: &str, command: &[&str]) -> Result<()> {
     use std::os::unix::process::CommandExt;
     use std::process::Stdio;
 
-    let logdir = Path::new(defs::LOG_DIR);
+    let logdir = Path::new(defs::log_dir());
     utils::ensure_dir_exists(logdir)?;
     let bootlog = logdir.join(format!("{logname}.log"));
     let oldbootlog = logdir.join(format!("{logname}.old.log"));

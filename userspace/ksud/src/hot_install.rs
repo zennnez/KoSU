@@ -78,25 +78,25 @@ fn check(module_id: &str, is_metamodule: bool, request: &Request) -> Result<Opti
     let Some(script) = &request.run_script else {
         return Ok(None);
     };
-    check_run_script(&Path::new(defs::MODULE_UPDATE_DIR).join(module_id), script)
+    check_run_script(&Path::new(defs::module_update_dir()).join(module_id), script)
 }
 
 /// Move the live module dir out of the way. Running processes and existing mounts may still
 /// reference it, so it is only deleted on the next boot.
 fn stash(live_dir: &Path, module_id: &str) -> Result<PathBuf> {
-    ensure_dir_exists(defs::HOT_INSTALL_TRASH_DIR)?;
+    ensure_dir_exists(defs::hot_install_trash_dir())?;
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    let target = Path::new(defs::HOT_INSTALL_TRASH_DIR).join(format!("{module_id}.{nanos}"));
+    let target = Path::new(defs::hot_install_trash_dir()).join(format!("{module_id}.{nanos}"));
     // Never delete the live dir here: on failure the regular update path still needs it
     rename(live_dir, &target).with_context(|| format!("Failed to move {}", live_dir.display()))?;
     Ok(target)
 }
 
 fn swap(module_id: &str) -> Result<()> {
-    let staged_dir = Path::new(defs::MODULE_UPDATE_DIR).join(module_id);
-    let live_dir = Path::new(defs::MODULE_DIR).join(module_id);
+    let staged_dir = Path::new(defs::module_update_dir()).join(module_id);
+    let live_dir = Path::new(defs::module_dir()).join(module_id);
 
     let stashed = if live_dir.exists() {
         Some(stash(&live_dir, module_id)?)
@@ -133,7 +133,7 @@ pub fn apply(module_id: &str, is_metamodule: bool, request: &Request) -> bool {
     };
     info!("Module {module_id} hot installed");
 
-    let live_dir = Path::new(defs::MODULE_DIR).join(module_id);
+    let live_dir = Path::new(defs::module_dir()).join(module_id);
 
     // Rules are additive, so loading the new ones now is safe; stale ones go away on reboot
     let rule_file = live_dir.join("sepolicy.rule");
@@ -187,11 +187,11 @@ pub fn apply(module_id: &str, is_metamodule: bool, request: &Request) -> bool {
 /// Drop module dirs replaced by hot installs during the previous boot. The trash is renamed
 /// first and deleted in the background so a large one does not hold up boot.
 pub fn clean_trash() {
-    let trash = Path::new(defs::HOT_INSTALL_TRASH_DIR);
+    let trash = Path::new(defs::hot_install_trash_dir());
     if !trash.exists() {
         return;
     }
-    let old = Path::new(defs::WORKING_DIR).join("hot_install_trash.old");
+    let old = Path::new(defs::working_dir()).join("hot_install_trash.old");
     // Left over if the previous background removal did not finish
     if old.exists()
         && let Err(e) = remove_dir_all(&old)
@@ -202,7 +202,7 @@ pub fn clean_trash() {
         warn!("Failed to move {}: {e}", trash.display());
         return;
     }
-    let spawned = Command::new(assets::BUSYBOX_PATH)
+    let spawned = Command::new(assets::busybox_path())
         .args(["rm", "-rf"])
         .arg(&old)
         .stdin(Stdio::null())

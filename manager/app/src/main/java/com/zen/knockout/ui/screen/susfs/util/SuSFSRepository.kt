@@ -178,7 +178,7 @@ object SuSFSRepository {
     @SuppressLint("SdCardPath")
     suspend fun setCmdlineOrBootconfigFile(context: Context, sourceUri: String): Boolean {
         val shell = Shell.getShell()
-        val targetPath = SuSFSConfig.CMDLINE_OR_BOOTCONFIG_FILE
+        val targetPath = SuSFSConfig.getCmdlineOrBootconfigFile()
         val targetDir = targetPath.substringBeforeLast('/')
 
         // Pull the file bytes out via ContentResolver. We can't bypass this

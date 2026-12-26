@@ -502,6 +502,21 @@ fun SettingPagerMiuix(
                                 onCheckedChange = actions.onSetStealthEnabled
                             )
 
+                            SwitchPreference(
+                                title = stringResource(id = R.string.settings_private_paths),
+                                summary = stringResource(id = R.string.settings_private_paths_summary),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.VisibilityOff,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(id = R.string.settings_private_paths),
+                                        tint = colorScheme.onBackground
+                                    )
+                                },
+                                checked = uiState.isPrivatePathsEnabled,
+                                onCheckedChange = actions.onSetPrivatePathsEnabled
+                            )
+
                             val sulogSummary = when (uiState.sulogStatus) {
                                 "unsupported" -> stringResource(id = R.string.feature_status_unsupported_summary)
                                 "managed" -> stringResource(id = R.string.feature_status_managed_summary)

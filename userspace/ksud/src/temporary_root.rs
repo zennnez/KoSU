@@ -12,9 +12,7 @@ use std::os::unix::{fs::PermissionsExt, process::CommandExt};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use crate::{ksu_uapi as uapi, ksucalls};
-
-const DIR: &str = "/data/adb/ko/temporary-root";
+use crate::{defs, ksu_uapi as uapi, ksucalls};
 const STATE: &str = "leases.conf";
 const KEY_FILE: &str = "state.key";
 const MAGIC_1: u32 = 0x5355_4b49;
@@ -53,7 +51,7 @@ fn state_dir() -> Result<File> {
         bail!("root required");
     }
     let mut dir = File::open("/")?;
-    for part in DIR.split('/').filter(|part| !part.is_empty()) {
+    for part in defs::temporary_root_dir().split('/').filter(|part| !part.is_empty()) {
         let name = CString::new(part)?;
         if part == "temporary-root" {
             let ret = unsafe { libc::mkdirat(dir.as_raw_fd(), name.as_ptr(), 0o700) };

@@ -77,6 +77,7 @@ fun SettingPager(
         onSetAvcSpoofEnabled = viewModel::setAvcSpoofEnabled,
         onSetMountHideEnabled = viewModel::setMountHideEnabled,
         onSetStealthEnabled = viewModel::setStealthEnabled,
+        onSetPrivatePathsEnabled = viewModel::setPrivatePathsEnabled,
         onSetSulogEnabled = viewModel::setSulogEnabled,
         onSetAdbRootEnabled = viewModel::setAdbRootEnabled,
         onSetShellSuAdbOnlyEnabled = viewModel::setShellSuAdbOnlyEnabled,

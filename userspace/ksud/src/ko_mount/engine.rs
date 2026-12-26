@@ -751,7 +751,7 @@ fn overlay_top(
 }
 
 fn run_overlay_mount(root: &Node) -> Result<()> {
-    let work = Path::new(defs::KO_MOUNT_WORK_DIR);
+    let work = Path::new(defs::ko_mount_work_dir());
     prepare_work(work)?;
 
     let stage = work.join("stage");
@@ -1093,7 +1093,7 @@ fn kagami_write_journal(committed: &[PathBuf]) -> Result<()> {
         };
         data.push_str(&format!("{id}\t{text}\n"));
     }
-    let journal = Path::new(defs::KO_MOUNT_KAGAMI_JOURNAL);
+    let journal = Path::new(defs::ko_mount_kagami_journal());
     if let Some(parent) = journal.parent() {
         std::fs::create_dir_all(parent)
             .with_context(|| format!("create {}", parent.display()))?;
@@ -1153,14 +1153,14 @@ fn kagami_rollback(committed: &[PathBuf]) {
         }
         kagami_umount_register(path, false);
     }
-    let _ = std::fs::remove_file(defs::KO_MOUNT_KAGAMI_JOURNAL);
+    let _ = std::fs::remove_file(defs::ko_mount_kagami_journal());
 }
 
 /// Tear down the mount set recorded by a previous Kagami run in this boot,
 /// verifying each mount id so a recycled path is never detached. Journal entries
 /// from an earlier boot are discarded: those mounts no longer exist.
 fn kagami_unmount_previous() -> Result<()> {
-    let journal = Path::new(defs::KO_MOUNT_KAGAMI_JOURNAL);
+    let journal = Path::new(defs::ko_mount_kagami_journal());
     let contents = match std::fs::read_to_string(journal) {
         Ok(contents) => contents,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
@@ -1203,7 +1203,7 @@ fn kagami_unmount_previous() -> Result<()> {
 }
 
 fn run_bind_mount(root: &Node, kagami: bool) -> Result<()> {
-    let work = Path::new(defs::KO_MOUNT_WORK_DIR);
+    let work = Path::new(defs::ko_mount_work_dir());
     if kagami
         && let Err(error) = kagami_unmount_previous()
     {

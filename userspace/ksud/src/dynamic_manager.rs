@@ -9,11 +9,10 @@ use std::fs;
 use std::io::Write;
 use std::path::Path;
 
+use crate::defs;
 use crate::extension_id::ExtensionId;
 use crate::ksu_uapi;
 use crate::ksucalls::{dynamic_manager_io, get_extension};
-
-const DYNAMIC_MANAGER_FILE: &str = "/data/adb/ko/.dynamic_managers";
 const DYNAMIC_MANAGER_MAGIC: u32 = 0x4d53_4b44;
 const DYNAMIC_MANAGER_VERSION: u32 = 1;
 /// Mirrors DYNAMIC_MANAGER_MAX_CERT_SIZE in kernel/extension/dynamic_manager.c.
@@ -65,7 +64,7 @@ fn state_bytes(state: &ksu_uapi::ksu_manager_cmd) -> Vec<u8> {
 
 fn persist() -> Result<()> {
     let state = manager_get()?;
-    let path = Path::new(DYNAMIC_MANAGER_FILE);
+    let path = Path::new(defs::dynamic_manager_file());
     let temp_path = path.with_extension("tmp");
     let mut file = fs::OpenOptions::new()
         .create(true)

@@ -13,9 +13,15 @@ pub const DEFAULT_MAX_FAILED: u32 = 3;
 pub const MIN_MAX_FAILED: u32 = 2;
 pub const MAX_MAX_FAILED: u32 = 10;
 
-const CONFIG_PATH: &str = concatcp!(defs::WORKING_DIR, ".bootloop.json");
-const COUNT_PATH: &str = concatcp!(defs::WORKING_DIR, ".bootloop_count");
-const RESCUED_PATH: &str = concatcp!(defs::WORKING_DIR, ".bootloop_rescued");
+fn config_path() -> &'static str {
+    defs::bootloop_config_path()
+}
+fn count_path() -> &'static str {
+    defs::bootloop_count_path()
+}
+fn rescued_path() -> &'static str {
+    defs::bootloop_rescued_path()
+}
 
 #[derive(Serialize, Deserialize)]
 struct Config {
@@ -41,7 +47,7 @@ struct RescuedInfo {
 }
 
 fn read_config() -> Config {
-    let mut config: Config = fs::read_to_string(CONFIG_PATH)
+    let mut config: Config = fs::read_to_string(config_path())
         .ok()
         .and_then(|content| serde_json::from_str(&content).ok())
         .unwrap_or_default();
@@ -51,19 +57,19 @@ fn read_config() -> Config {
 
 fn write_config(config: &Config) -> Result<()> {
     let content = serde_json::to_string_pretty(config)?;
-    fs::write(CONFIG_PATH, content)?;
+    fs::write(config_path(), content)?;
     Ok(())
 }
 
 fn read_count() -> u32 {
-    fs::read_to_string(COUNT_PATH)
+    fs::read_to_string(count_path())
         .ok()
         .and_then(|content| content.trim().parse().ok())
         .unwrap_or(0)
 }
 
 fn write_count(count: u32) -> Result<()> {
-    fs::write(COUNT_PATH, count.to_string()).with_context(|| "Failed to write boot count")?;
+    fs::write(count_path(), count.to_string()).with_context(|| "Failed to write boot count")?;
     Ok(())
 }
 
@@ -114,7 +120,7 @@ pub fn on_post_fs_data() -> Result<()> {
         rolled_back: false,
     };
     if let Ok(content) = serde_json::to_string_pretty(&rescued) {
-        let _ = fs::write(RESCUED_PATH, content);
+        let _ = fs::write(rescued_path(), content);
     }
     write_count(0)?;
     warn!("bootloop protection: all modules disabled, marker written for manager notice");
@@ -131,7 +137,7 @@ pub fn on_boot_completed() -> Result<()> {
 /// Print protection status as JSON for the manager.
 pub fn status() {
     let config = read_config();
-    let rescued: Option<RescuedInfo> = fs::read_to_string(RESCUED_PATH)
+    let rescued: Option<RescuedInfo> = fs::read_to_string(rescued_path())
         .ok()
         .and_then(|content| serde_json::from_str(&content).ok());
     let output = serde_json::json!({
@@ -170,8 +176,8 @@ pub fn set_max(count: u32) -> Result<()> {
 
 /// Dismiss the manager rescue notice. Called after the user acknowledges it.
 pub fn clear_rescued() -> Result<()> {
-    if Path::new(RESCUED_PATH).exists() {
-        fs::remove_file(RESCUED_PATH).with_context(|| "Failed to remove rescued marker")?;
+    if Path::new(rescued_path()).exists() {
+        fs::remove_file(rescued_path()).with_context(|| "Failed to remove rescued marker")?;
     }
     Ok(())
 }

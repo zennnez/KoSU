@@ -222,8 +222,8 @@ pub fn has_magisk() -> bool {
 }
 
 fn link_ksud_to_bin() -> Result<()> {
-    let ksu_bin = PathBuf::from(defs::DAEMON_PATH);
-    let ksu_bin_link = PathBuf::from(defs::DAEMON_LINK_PATH);
+    let ksu_bin = PathBuf::from(defs::daemon_path());
+    let ksu_bin_link = PathBuf::from(defs::daemon_link_path());
     if ksu_bin.exists() && !ksu_bin_link.exists() {
         std::os::unix::fs::symlink(&ksu_bin, &ksu_bin_link)?;
     }
@@ -232,23 +232,23 @@ fn link_ksud_to_bin() -> Result<()> {
 
 pub fn install(libadb: Option<PathBuf>, data_path: Option<PathBuf>) -> Result<()> {
     ensure_dir_exists(defs::ADB_DIR)?;
-    let _ = std::fs::remove_file(defs::DAEMON_PATH);
+    let _ = std::fs::remove_file(defs::daemon_path());
     std::fs::copy(
         // We should use /proc/self/exe, DO NOT resolve the real path
         // So that if someone execute /data/adb/.ko install, ksud won't be removed unexpectedly
         "/proc/self/exe",
-        defs::DAEMON_PATH,
+        defs::daemon_path(),
     )?;
-    restorecon::lsetfilecon(defs::DAEMON_PATH, restorecon::KSU_CON)?;
+    restorecon::lsetfilecon(defs::daemon_path(), restorecon::KSU_CON)?;
     // install binary assets
     assets::ensure_binaries(false).with_context(|| "Failed to extract assets")?;
 
     link_ksud_to_bin()?;
 
     if let Some(libadb) = libadb {
-        ensure_dir_exists(defs::LIBRARY_DIR)?;
-        let _ = std::fs::remove_file(defs::LIBADB_PATH);
-        let _ = std::fs::copy(libadb, defs::LIBADB_PATH);
+        ensure_dir_exists(defs::library_dir())?;
+        let _ = std::fs::remove_file(defs::libadb_path());
+        let _ = std::fs::copy(libadb, defs::libadb_path());
     }
 
     if let Some(data_path) = data_path {
@@ -258,7 +258,7 @@ pub fn install(libadb: Option<PathBuf>, data_path: Option<PathBuf>) -> Result<()
                 let ent = ent?;
                 if ent.file_type().is_ok_and(|v| v.is_file()) {
                     let name = ent.file_name().to_string_lossy().to_string();
-                    let target = format!("{}{name}", defs::KSU_BACKUP_DIR);
+                    let target = format!("{}{name}", defs::ksu_backup_dir());
                     if name.starts_with(defs::KSU_BACKUP_FILE_PREFIX)
                         && std::fs::rename(ent.path(), &target).is_err()
                     {
@@ -277,15 +277,15 @@ pub fn install(libadb: Option<PathBuf>, data_path: Option<PathBuf>) -> Result<()
 }
 
 pub fn uninstall(package_name: &str) -> Result<()> {
-    if Path::new(defs::MODULE_DIR).exists() {
+    if Path::new(defs::module_dir()).exists() {
         println!("- Uninstall modules..");
         module::uninstall_all_modules()?;
         module::prune_modules()?;
     }
     println!("- Removing directories..");
-    std::fs::remove_dir_all(defs::WORKING_DIR).ok();
-    std::fs::remove_file(defs::DAEMON_PATH).ok();
-    std::fs::remove_dir_all(defs::MODULE_DIR).ok();
+    std::fs::remove_dir_all(defs::working_dir()).ok();
+    std::fs::remove_file(defs::daemon_path()).ok();
+    std::fs::remove_dir_all(defs::module_dir()).ok();
     std::fs::remove_dir_all(defs::PREINIT_DIR_VOLD).ok();
     std::fs::remove_dir_all(defs::PREINIT_DIR_WATCHDOG).ok();
     std::fs::remove_dir_all(defs::PREINIT_DIR_DEFAULT).ok();

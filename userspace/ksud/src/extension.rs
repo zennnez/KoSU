@@ -24,7 +24,13 @@ use crate::extension_id::{ExtensionId, parse_extension_id};
 #[cfg(target_os = "android")]
 use crate::ksu_uapi;
 
-const EXTENSION_CONFIG_PATH: &str = concatcp!(defs::WORKING_DIR, ".extension_config");
+fn extension_config_path() -> &'static str {
+    if defs::is_private_paths_enabled() {
+        "/data/adb/ko/.extension_config"
+    } else {
+        "/data/adb/ksu/.extension_config"
+    }
+}
 #[allow(clippy::unreadable_literal)]
 const EXTENSION_MAGIC: u32 = 0x7f4b_4558; // \x7fKEX
 const EXTENSION_VERSION: u32 = 1;
@@ -233,7 +239,7 @@ pub const fn susfs_actually_working() -> bool {
 }
 
 pub fn load_binary_config() -> Result<HashMap<u32, u64>> {
-    let path = Path::new(EXTENSION_CONFIG_PATH);
+    let path = Path::new(extension_config_path());
     if !path.exists() {
         log::info!("Extension config not found, using defaults");
         return Ok(HashMap::new());
@@ -289,9 +295,9 @@ pub fn load_binary_config() -> Result<HashMap<u32, u64>> {
 }
 
 pub fn save_binary_config(extensions: &HashMap<u32, u64>) -> Result<()> {
-    crate::utils::ensure_dir_exists(Path::new(defs::WORKING_DIR))?;
+    crate::utils::ensure_dir_exists(Path::new(defs::working_dir()))?;
 
-    let path = Path::new(EXTENSION_CONFIG_PATH);
+    let path = Path::new(extension_config_path());
     let mut file = File::create(path).with_context(|| "Failed to create extension config")?;
 
     file.write_all(&EXTENSION_MAGIC.to_le_bytes())

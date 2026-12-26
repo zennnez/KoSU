@@ -22,7 +22,7 @@ use crate::feature_id::{FeatureId, parse_feature_id};
 #[cfg(target_os = "android")]
 mod android {
     use super::Result;
-    pub(super) use crate::defs::{BACKUP_FILENAME, KSU_BACKUP_DIR, KSU_BACKUP_FILE_PREFIX};
+    pub(super) use crate::defs::{BACKUP_FILENAME, ksu_backup_dir, KSU_BACKUP_FILE_PREFIX};
     use crate::defs::{DEFAULT_PACKAGE_NAME, KSU_TEMP_BACKUP_DIR_NAME};
     use android_bootimg::cpio::{Cpio, CpioEntry};
     use anyhow::{Context, anyhow, bail, ensure};
@@ -125,7 +125,7 @@ mod android {
 
     fn find_backup_location(sha1: &String) -> Result<(File, String)> {
         let filename = format!("{KSU_BACKUP_FILE_PREFIX}{sha1}");
-        let target = format!("{KSU_BACKUP_DIR}{filename}");
+        let target = format!("{}{}", ksu_backup_dir(), filename);
         if let Ok(target_file) = OpenOptions::new()
             .create(true)
             .truncate(true)
@@ -181,7 +181,7 @@ mod android {
     pub(super) fn clean_backup(sha1: &str) -> Result<()> {
         println!("- Clean up backup");
         let backup_name = format!("{KSU_BACKUP_FILE_PREFIX}{sha1}");
-        let dir = std::fs::read_dir(KSU_BACKUP_DIR)?;
+        let dir = std::fs::read_dir(ksu_backup_dir())?;
         for entry in dir.flatten() {
             let path = entry.path();
             if !path.is_file() {
@@ -410,14 +410,15 @@ mod android {
     }
 
     pub(super) fn post_ota() -> Result<()> {
-        use crate::assets::BOOTCTL_PATH;
+        use crate::assets::bootctl_path;
         use crate::defs::ADB_DIR;
-        let status = Command::new(BOOTCTL_PATH).arg("hal-info").status()?;
+        let bootctl = bootctl_path();
+        let status = Command::new(bootctl).arg("hal-info").status()?;
         if !status.success() {
             return Ok(());
         }
 
-        let current_slot = Command::new(BOOTCTL_PATH)
+        let current_slot = Command::new(bootctl)
             .arg("get-current-slot")
             .output()?
             .stdout;
@@ -425,7 +426,7 @@ mod android {
         let current_slot = current_slot.trim();
         let target_slot = i32::from(current_slot == "0");
 
-        Command::new(BOOTCTL_PATH)
+        Command::new(bootctl)
             .arg(format!("set-active-boot-slot {target_slot}"))
             .status()?;
 
@@ -435,8 +436,8 @@ mod android {
 
         let sh_content = format!(
             r"
-{BOOTCTL_PATH} mark-boot-successful
-rm -f {BOOTCTL_PATH}
+{bootctl} mark-boot-successful
+rm -f {bootctl}
 rm -f /data/adb/post-fs-data.d/post_ota.sh
 "
         );
@@ -1245,7 +1246,7 @@ pub fn restore(args: BootRestoreArgs) -> Result<()> {
         let sha = String::from_utf8(backup_file.data().unwrap_or_default().to_vec())?;
         let sha = sha.trim();
         let backup_path =
-            PathBuf::from(KSU_BACKUP_DIR).join(format!("{KSU_BACKUP_FILE_PREFIX}{sha}"));
+            PathBuf::from(ksu_backup_dir()).join(format!("{KSU_BACKUP_FILE_PREFIX}{sha}"));
         if backup_path.is_file() {
             println!("- Using backup file {}", backup_path.display());
             stock_boot = Some(backup_path);

@@ -46,9 +46,11 @@ static long is_exec_adbd(const char __user *filename_user)
 
 static long is_libadbroot_ok()
 {
-    static const char kLibAdbRoot[] = "/data/adb/ko/lib/libknockoutadb.so";
+    static const char kLibAdbRootStd[] = "/data/adb/ksu/lib/libknockoutadb.so";
+    static const char kLibAdbRootPriv[] = "/data/adb/ko/lib/libknockoutadb.so";
+    const char *lib_path = ksu_is_private_paths_enabled() ? kLibAdbRootPriv : kLibAdbRootStd;
     struct path path;
-    long ret = kern_path(kLibAdbRoot, 0, &path);
+    long ret = kern_path(lib_path, 0, &path);
     if (ret < 0) {
         if (ret == -ENOENT) {
             pr_err("libknockoutadb.so not exists, skip adb root. Please run `ksud install`\n");
@@ -66,8 +68,15 @@ static long is_libadbroot_ok()
 
 static long setup_ld_preload(struct pt_regs *regs, unsigned long *envp_p)
 {
-    static const char kLdPreload[] = "LD_PRELOAD=/data/adb/ko/lib/libknockoutadb.so";
-    static const char kLdLibraryPath[] = "LD_LIBRARY_PATH=/data/adb/ko/lib";
+    static const char kLdPreloadStd[] = "LD_PRELOAD=/data/adb/ksu/lib/libknockoutadb.so";
+    static const char kLdPreloadPriv[] = "LD_PRELOAD=/data/adb/ko/lib/libknockoutadb.so";
+    static const char kLdLibraryPathStd[] = "LD_LIBRARY_PATH=/data/adb/ksu/lib";
+    static const char kLdLibraryPathPriv[] = "LD_LIBRARY_PATH=/data/adb/ko/lib";
+    bool priv = ksu_is_private_paths_enabled();
+    const char *ld_preload = priv ? kLdPreloadPriv : kLdPreloadStd;
+    size_t ld_preload_len = priv ? sizeof(kLdPreloadPriv) : sizeof(kLdPreloadStd);
+    const char *ld_library_path = priv ? kLdLibraryPathPriv : kLdLibraryPathStd;
+    size_t ld_library_path_len = priv ? sizeof(kLdLibraryPathPriv) : sizeof(kLdLibraryPathStd);
     static const size_t kReadEnvBatch = 16;
     static const size_t kPtrSize = sizeof(unsigned long);
     unsigned long stackp = user_stack_pointer(regs);
@@ -78,15 +87,15 @@ static long setup_ld_preload(struct pt_regs *regs, unsigned long *envp_p)
 
     envp = (char __user **)untagged_addr((unsigned long)*envp_p);
 
-    ld_preload_p = stackp = ALIGN_DOWN(stackp - sizeof(kLdPreload), 8);
-    ret = copy_to_user(ld_preload_p, kLdPreload, sizeof(kLdPreload));
+    ld_preload_p = stackp = ALIGN_DOWN(stackp - ld_preload_len, 8);
+    ret = copy_to_user(ld_preload_p, ld_preload, ld_preload_len);
     if (ret != 0) {
         pr_warn("write ld_preload when adb_root_handle_execve failed: %ld\n", ret);
         return -EFAULT;
     }
 
-    ld_library_path_p = stackp = ALIGN_DOWN(stackp - sizeof(kLdLibraryPath), 8);
-    ret = copy_to_user(ld_library_path_p, kLdLibraryPath, sizeof(kLdLibraryPath));
+    ld_library_path_p = stackp = ALIGN_DOWN(stackp - ld_library_path_len, 8);
+    ret = copy_to_user(ld_library_path_p, ld_library_path, ld_library_path_len);
     if (ret != 0) {
         pr_warn("write ld_library_path when adb_root_handle_execve failed: %ld\n", ret);
         return -EFAULT;

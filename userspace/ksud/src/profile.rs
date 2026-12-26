@@ -16,15 +16,15 @@ fn profile_path(dir: &str, name: &str) -> Result<PathBuf> {
 }
 
 pub fn set_sepolicy(pkg: &str, policy: String) -> Result<()> {
-    let policy_file = profile_path(defs::PROFILE_SELINUX_DIR, pkg)?;
-    ensure_dir_exists(defs::PROFILE_SELINUX_DIR)?;
+    let policy_file = profile_path(defs::profile_selinux_dir(), pkg)?;
+    ensure_dir_exists(defs::profile_selinux_dir())?;
     std::fs::write(&policy_file, policy)?;
     sepolicy::apply_file(&policy_file)?;
     Ok(())
 }
 
 pub fn get_sepolicy(pkg: &str) -> Result<()> {
-    let policy_file = profile_path(defs::PROFILE_SELINUX_DIR, pkg)?;
+    let policy_file = profile_path(defs::profile_selinux_dir(), pkg)?;
     let policy = std::fs::read_to_string(policy_file)?;
     println!("{policy}");
     Ok(())
@@ -32,27 +32,27 @@ pub fn get_sepolicy(pkg: &str) -> Result<()> {
 
 // ksud doesn't guarteen the correctness of template, it just save
 pub fn set_template(id: &str, template: String) -> Result<()> {
-    let template_file = profile_path(defs::PROFILE_TEMPLATE_DIR, id)?;
-    ensure_dir_exists(defs::PROFILE_TEMPLATE_DIR)?;
+    let template_file = profile_path(defs::profile_template_dir(), id)?;
+    ensure_dir_exists(defs::profile_template_dir())?;
     std::fs::write(template_file, template)?;
     Ok(())
 }
 
 pub fn get_template(id: &str) -> Result<()> {
-    let template_file = profile_path(defs::PROFILE_TEMPLATE_DIR, id)?;
+    let template_file = profile_path(defs::profile_template_dir(), id)?;
     let template = std::fs::read_to_string(template_file)?;
     println!("{template}");
     Ok(())
 }
 
 pub fn delete_template(id: &str) -> Result<()> {
-    let template_file = profile_path(defs::PROFILE_TEMPLATE_DIR, id)?;
+    let template_file = profile_path(defs::profile_template_dir(), id)?;
     std::fs::remove_file(template_file)?;
     Ok(())
 }
 
 pub fn list_templates() -> Result<()> {
-    let templates = std::fs::read_dir(defs::PROFILE_TEMPLATE_DIR);
+    let templates = std::fs::read_dir(defs::profile_template_dir());
     let Ok(templates) = templates else {
         return Ok(());
     };
@@ -67,7 +67,7 @@ pub fn list_templates() -> Result<()> {
 }
 
 pub fn apply_sepolies() -> Result<()> {
-    let path = Path::new(defs::PROFILE_SELINUX_DIR);
+    let path = Path::new(defs::profile_selinux_dir());
     if !path.exists() {
         log::info!("profile sepolicy dir not exists.");
         return Ok(());

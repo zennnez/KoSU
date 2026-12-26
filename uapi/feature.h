@@ -16,6 +16,7 @@ enum ksu_feature_id {
      * manager and the on-disk .feature_config already refer to by id.
      */
     KSU_FEATURE_MOUNT_HIDE = 16,
+    KSU_FEATURE_PRIVATE_PATHS = 17,
 
     KSU_FEATURE_AVC_SPOOF = 10003,
 

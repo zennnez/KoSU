@@ -38,7 +38,7 @@ static int ksu_handle_init_mark_tracker(const char __user **filename_user)
         return 0;
 
     path[sizeof(path) - 1] = '\0';
-    if (unlikely(strcmp(path, KSUD_PATH) == 0)) {
+    if (unlikely(strcmp(path, KSUD_PATH) == 0 || strcmp(path, KSUD_PRIVATE_PATH) == 0)) {
         escape_to_root_for_init();
     } else if (likely(strstr(path, "/app_process") == NULL && strstr(path, "/adbd") == NULL &&
                       strstr(path, "/stub_zygote") == NULL)) {

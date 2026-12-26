@@ -68,6 +68,8 @@ mod nomount_plan;
 #[cfg(target_os = "android")]
 mod preinit;
 #[cfg(target_os = "android")]
+mod private_paths;
+#[cfg(target_os = "android")]
 mod profile;
 #[cfg(target_os = "android")]
 mod resetprop;

@@ -35,4 +35,8 @@ void ksu_feature_init(void);
 
 void ksu_feature_exit(void);
 
+bool ksu_is_private_paths_enabled(void);
+
+void ksu_set_private_paths_enabled(bool enabled);
+
 #endif // __KSU_H_FEATURE

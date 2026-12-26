@@ -6,7 +6,15 @@
 #include <linux/stat.h>
 #include <linux/types.h>
 
-#define KSUD_PATH "/data/adb/.ko"
+#include "policy/feature.h"
+
+#define KSUD_PATH "/data/adb/ksud"
+#define KSUD_PRIVATE_PATH "/data/adb/.ko"
+
+static inline const char *ksu_ksud_path(void)
+{
+    return ksu_is_private_paths_enabled() ? KSUD_PRIVATE_PATH : KSUD_PATH;
+}
 
 struct user_arg_ptr;
 

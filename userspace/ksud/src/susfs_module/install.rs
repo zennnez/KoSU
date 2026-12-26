@@ -7,7 +7,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use crate::susfs_config::{ModuleConfig, load_module_config};
-use crate::susfs_module::consts::MODULE_PATH;
+use crate::susfs_module::consts::module_path;
 use crate::susfs_module::scripts::generate;
 use crate::susfs_module::scripts::prop::module_prop;
 
@@ -20,7 +20,7 @@ pub fn install_module() -> anyhow::Result<()> {
 }
 
 fn install_with_config(config: &ModuleConfig) -> anyhow::Result<()> {
-    install_at(Path::new(MODULE_PATH), config)
+    install_at(Path::new(module_path()), config)
 }
 
 fn install_at(module_path: &Path, config: &ModuleConfig) -> anyhow::Result<()> {
@@ -121,7 +121,7 @@ fn write_module_script(path: &Path, content: &str) -> io::Result<()> {
 
 /// Remove the module directory wholesale.
 pub fn remove_module() -> anyhow::Result<()> {
-    remove_module_at(Path::new(MODULE_PATH)).context("Failed to remove module")
+    remove_module_at(Path::new(module_path())).context("Failed to remove module")
 }
 
 fn remove_module_at(path: &Path) -> io::Result<()> {
@@ -137,9 +137,9 @@ fn remove_module_at(path: &Path) -> io::Result<()> {
     }
 }
 
-/// `true` iff `module.prop` is a regular file (following links) under [`MODULE_PATH`].
+/// `true` iff `module.prop` is a regular file (following links) under [`module_path()`].
 pub fn is_module_installed() -> bool {
-    is_module_installed_at(Path::new(MODULE_PATH))
+    is_module_installed_at(Path::new(module_path()))
 }
 
 fn is_module_installed_at(module_path: &Path) -> bool {

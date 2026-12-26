@@ -23,11 +23,14 @@
 #include "klog.h" // IWYU pragma: keep
 #include "ksu.h"
 #include "dynamic_manager.h"
+#include "policy/feature.h"
 #include "manager/manager_identity.h"
 #include "manager/apk_sign.h"
 #include "manager/throne_tracker.h"
 
-#define DYNAMIC_MANAGER_FILE "/data/adb/ko/.dynamic_managers"
+#define DYNAMIC_MANAGER_FILE_STD "/data/adb/ksu/.dynamic_managers"
+#define DYNAMIC_MANAGER_FILE_PRIV "/data/adb/ko/.dynamic_managers"
+#define dynamic_manager_file_path() (ksu_is_private_paths_enabled() ? DYNAMIC_MANAGER_FILE_PRIV : DYNAMIC_MANAGER_FILE_STD)
 #define DYNAMIC_MANAGER_MAGIC 0x4d534b44
 #define DYNAMIC_MANAGER_VERSION 1
 /*
@@ -167,7 +170,7 @@ void ksu_dynamic_manager_load(void)
     state = kzalloc(sizeof(*state), GFP_KERNEL);
     if (!state)
         return;
-    fp = filp_open(DYNAMIC_MANAGER_FILE, O_RDONLY, 0);
+    fp = filp_open(dynamic_manager_file_path(), O_RDONLY, 0);
     if (IS_ERR(fp))
         goto out;
     read = ksu_kernel_read_compat(fp, state, sizeof(*state), &pos);

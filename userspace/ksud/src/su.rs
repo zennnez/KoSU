@@ -33,7 +33,7 @@ pub fn grant_root(global_mnt: bool) -> Result<()> {
         })
     };
     // add /data/adb/ko/bin to PATH
-    add_path_to_env(defs::BINARY_DIR)?;
+    add_path_to_env(defs::binary_dir())?;
     Err(command.exec().into())
 }
 
@@ -315,11 +315,11 @@ pub fn root_shell() -> Result<()> {
     }
 
     // add /data/adb/ko/bin to PATH
-    add_path_to_env(defs::BINARY_DIR)?;
+    add_path_to_env(defs::binary_dir())?;
 
-    // when KSURC_PATH exists and ENV is not set, set ENV to KSURC_PATH
-    if PathBuf::from(defs::KSURC_PATH).exists() && env::var("ENV").is_err() {
-        command.env("ENV", defs::KSURC_PATH);
+    // when ksurc_path() exists and ENV is not set, set ENV to ksurc_path()
+    if PathBuf::from(defs::ksurc_path()).exists() && env::var("ENV").is_err() {
+        command.env("ENV", defs::ksurc_path());
     }
 
     if ksu_no_new_privs {

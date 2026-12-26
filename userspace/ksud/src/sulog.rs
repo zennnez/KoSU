@@ -176,14 +176,14 @@ impl SulogEvent {
 
 impl SulogdLockGuard {
     fn acquire() -> Result<Option<Self>> {
-        ensure_private_dir_exists(Path::new(defs::WORKING_DIR))?;
+        ensure_private_dir_exists(Path::new(defs::working_dir()))?;
         let file = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .mode(SULOG_FILE_MODE)
-            .open(defs::SULOGD_LOCK_PATH)
-            .with_context(|| format!("failed to open {}", defs::SULOGD_LOCK_PATH))?;
+            .open(defs::sulogd_lock_path())
+            .with_context(|| format!("failed to open {}", defs::sulogd_lock_path()))?;
 
         if try_lock_file(&file)? {
             return Ok(Some(Self { _lock_file: file }));
@@ -195,7 +195,7 @@ impl SulogdLockGuard {
 
 impl DailyLogWriter {
     fn open() -> Result<Self> {
-        ensure_private_dir_exists(Path::new(defs::LOG_DIR))?;
+        ensure_private_dir_exists(Path::new(defs::log_dir()))?;
         let config = ensure_sulog_config()?;
         cleanup_expired_logs(config.retention_days)?;
         let current_day = current_log_day();
@@ -262,7 +262,7 @@ fn daily_log_path(day: &str, index: u32) -> PathBuf {
     } else {
         format!("sulog-{day}-{index}.log")
     };
-    Path::new(defs::LOG_DIR).join(file_name)
+    Path::new(defs::log_dir()).join(file_name)
 }
 
 fn parse_retention_days(value: &str) -> Result<u64> {
@@ -350,7 +350,7 @@ fn parse_log_name(path: &Path) -> Option<(NaiveDate, u32)> {
 }
 
 fn cleanup_expired_logs(retention_days: u64) -> Result<()> {
-    let log_dir = Path::new(defs::LOG_DIR);
+    let log_dir = Path::new(defs::log_dir());
     if !log_dir.exists() {
         return Ok(());
     }
@@ -415,9 +415,9 @@ fn open_log_writer_for_day(day: &str, max_file_size: u64) -> Result<(u32, u64, L
     let mut highest_index = 0u32;
     let mut found = false;
     for entry in
-        fs::read_dir(defs::LOG_DIR).with_context(|| format!("failed to read {}", defs::LOG_DIR))?
+        fs::read_dir(defs::log_dir()).with_context(|| format!("failed to read {}", defs::log_dir()))?
     {
-        let entry = entry.with_context(|| format!("failed to read {}", defs::LOG_DIR))?;
+        let entry = entry.with_context(|| format!("failed to read {}", defs::log_dir()))?;
         let path = entry.path();
         let Some((log_date, index)) = parse_log_name(&path) else {
             continue;

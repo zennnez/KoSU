@@ -47,6 +47,19 @@ fun getKsuDaemonPath(): String {
     return ksuApp.applicationInfo.nativeLibraryDir + File.separator + "libknockoutd.so"
 }
 
+fun isPrivatePathsEnabled(): Boolean {
+    return ShellUtils.fastCmdResult(getRootShell(), "[ -f /data/adb/.ko_private_paths ]")
+}
+
+fun getKsuWorkingDir(): String = if (isPrivatePathsEnabled()) "/data/adb/ko" else "/data/adb/ksu"
+
+fun getKsuBinaryDir(): String = if (isPrivatePathsEnabled()) "/data/adb/ko/t2v9q" else "/data/adb/ksu/bin"
+
+fun getKsuModulesDir(): String = if (isPrivatePathsEnabled()) "/data/adb/pmods" else "/data/adb/modules"
+
+fun getKsuModulesUpdateDir(): String =
+    if (isPrivatePathsEnabled()) "/data/adb/pmods_update" else "/data/adb/modules_update"
+
 // Single-quote a value for safe interpolation
 fun String.shellQuote(): String = "'" + replace("'", "'\\''") + "'"
 
@@ -374,7 +387,7 @@ private fun moduleNeedsReboot(zip: File): Boolean {
         }
     }.getOrNull()
     if (id == null || !MODULE_ID_REGEX.matches(id)) return true
-    val dir = "/data/adb/pmods/$id"
+    val dir = "${getKsuModulesDir()}/$id"
     // Any failure to check counts as needing a reboot
     return !ShellUtils.fastCmdResult(getRootShell(), "[ -d $dir ] && [ ! -e $dir/update ]")
 }

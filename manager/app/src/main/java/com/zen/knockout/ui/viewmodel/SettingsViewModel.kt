@@ -202,6 +202,7 @@ class SettingsViewModel(
                 "unsupported"
             }
             val isStealthEnabled = stealthState == 1
+            val isPrivatePathsEnabled = repo.isPrivatePathsEnabled()
             val sulogStatus = repo.getSulogStatus()
             val isSulogEnabled = if (sulogStatus == "forced") {
                 repo.getSulogValue() == 1L
@@ -309,6 +310,7 @@ homePillScale = HomeStatusStyle.coercePillScale(repo.homePillScale),
                     isMountHideEnabled = isMountHideEnabled,
                     stealthStatus = stealthStatus,
                     isStealthEnabled = isStealthEnabled,
+                    isPrivatePathsEnabled = isPrivatePathsEnabled,
                     sulogStatus = sulogStatus,
                     isSulogEnabled = isSulogEnabled,
                     isDefaultUmountModules = isDefaultUmountModules,
@@ -2977,6 +2979,19 @@ homePillScale = repo.homePillScale,
             } else {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(ksuApp, R.string.settings_stealth_failed,
+                        Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    fun setPrivatePathsEnabled(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (repo.setPrivatePathsEnabled(enabled)) {
+                _uiState.update { it.copy(isPrivatePathsEnabled = enabled) }
+            } else {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(ksuApp, R.string.settings_private_paths_failed,
                         Toast.LENGTH_LONG).show()
                 }
             }

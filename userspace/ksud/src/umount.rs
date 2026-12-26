@@ -12,7 +12,7 @@ pub fn save_umount_config() -> Result<()> {
     let list_output =
         ksucalls::umount_list_list().context("Failed to get umount list from kernel")?;
 
-    let config_path = Path::new(defs::UMOUNT_CONFIG_PATH);
+    let config_path = Path::new(defs::umount_config_path());
 
     // Ensure directory exists
     if let Some(parent) = config_path.parent() {
@@ -42,12 +42,12 @@ pub fn save_umount_config() -> Result<()> {
         }
     }
 
-    info!("Saved umount config to {}", defs::UMOUNT_CONFIG_PATH);
+    info!("Saved umount config to {}", defs::umount_config_path());
     Ok(())
 }
 
 pub fn load_umount_config() -> Result<()> {
-    let config_path = Path::new(defs::UMOUNT_CONFIG_PATH);
+    let config_path = Path::new(defs::umount_config_path());
 
     if !config_path.exists() {
         info!("Umount config file does not exist, skipping");
@@ -115,7 +115,7 @@ pub fn apply_umount_config() -> Result<()> {
 
 pub fn remove_umount_entry_from_config(target_path: &str) -> Result<()> {
     ksucalls::umount_list_del(target_path).context("Failed to delete umount entry from kernel")?;
-    let config_path = Path::new(defs::UMOUNT_CONFIG_PATH);
+    let config_path = Path::new(defs::umount_config_path());
 
     if !config_path.exists() {
         return Ok(());
@@ -189,13 +189,13 @@ pub fn remove_umount_entry_from_config(target_path: &str) -> Result<()> {
     info!(
         "Removed umount entry '{}' from config {}",
         target_path,
-        defs::UMOUNT_CONFIG_PATH
+        defs::umount_config_path()
     );
     Ok(())
 }
 
 pub fn clear_umount_config() -> Result<()> {
-    let config_path = Path::new(defs::UMOUNT_CONFIG_PATH);
+    let config_path = Path::new(defs::umount_config_path());
 
     // Wipe kernel list first
     ksucalls::umount_list_wipe().context("Failed to wipe kernel umount list")?;
@@ -203,7 +203,7 @@ pub fn clear_umount_config() -> Result<()> {
     // Delete config file if it exists
     if config_path.exists() {
         fs::remove_file(config_path).context("Failed to remove umount config file")?;
-        info!("Removed umount config file: {}", defs::UMOUNT_CONFIG_PATH);
+        info!("Removed umount config file: {}", defs::umount_config_path());
     } else {
         info!("Umount config file does not exist, skipping removal");
     }

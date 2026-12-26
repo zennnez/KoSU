@@ -135,7 +135,7 @@ impl Provider {
 /// # Errors
 /// Returns an error when the configuration file exists but cannot be read.
 pub fn read_mode() -> Result<Mode> {
-    read_mode_at(Path::new(defs::MOUNT_MODE_FILE))
+    read_mode_at(Path::new(defs::mount_mode_file()))
 }
 
 fn read_mode_at(path: &Path) -> Result<Mode> {
@@ -178,7 +178,7 @@ fn write_atomic(path: &Path, contents: &[u8]) -> Result<()> {
 /// Returns an error when the file cannot be created or written.
 pub fn write_mode(mode: Mode) -> Result<()> {
     write_atomic(
-        Path::new(defs::MOUNT_MODE_FILE),
+        Path::new(defs::mount_mode_file()),
         format!("{}\n", mode.as_str()).as_bytes(),
     )
 }
@@ -318,13 +318,13 @@ fn write_runtime(record: &Runtime) -> Result<()> {
             .as_deref()
             .map_or_else(String::new, sanitize),
     );
-    write_atomic(Path::new(defs::MOUNT_RUNTIME), contents.as_bytes())
+    write_atomic(Path::new(defs::mount_runtime()), contents.as_bytes())
 }
 
 /// Read the last boot's mount record.
 #[must_use]
 pub fn read_runtime() -> Option<Runtime> {
-    let content = fs::read_to_string(defs::MOUNT_RUNTIME).ok()?;
+    let content = fs::read_to_string(defs::mount_runtime()).ok()?;
     let mut record = Runtime::default();
     for line in content.lines() {
         let Some((key, value)) = line.split_once('=') else {
@@ -354,13 +354,13 @@ fn current_boot_id() -> String {
 
 fn write_inflight(boot_id: &str, provider: Provider) -> Result<()> {
     write_atomic(
-        Path::new(defs::MOUNT_INFLIGHT),
+        Path::new(defs::mount_inflight()),
         format!("boot_id={boot_id}\nprovider={}\n", provider.as_str()).as_bytes(),
     )
 }
 
 fn clear_inflight() {
-    if let Err(error) = fs::remove_file(defs::MOUNT_INFLIGHT)
+    if let Err(error) = fs::remove_file(defs::mount_inflight())
         && error.kind() != std::io::ErrorKind::NotFound
     {
         warn!("KoMount: could not clear the in-flight record: {error}");
@@ -369,7 +369,7 @@ fn clear_inflight() {
 
 /// Refuse a second provider run in the same boot.
 fn guard_reentrancy(boot_id: &str) -> Result<()> {
-    let Ok(content) = fs::read_to_string(defs::MOUNT_INFLIGHT) else {
+    let Ok(content) = fs::read_to_string(defs::mount_inflight()) else {
         return Ok(());
     };
     let existing = content.lines().find_map(|line| {
@@ -380,7 +380,7 @@ fn guard_reentrancy(boot_id: &str) -> Result<()> {
         bail!(
             "KoMount already ran in this boot ({boot_id}); refusing to inject again. \
              Delete {} if the previous run was interrupted",
-            defs::MOUNT_INFLIGHT
+            defs::mount_inflight()
         );
     }
     // A record from an earlier boot only says that boot did not finish; the
@@ -658,7 +658,7 @@ pub fn run_metamodule_mount() -> Result<()> {
     let provider = resolve_provider().unwrap_or(Provider::Metamodule);
     let has_script = metamodule::get_metamodule_path()
         .is_some_and(|path| path.join(defs::METAMODULE_MOUNT_SCRIPT).exists());
-    let result = metamodule::exec_mount_script(defs::MODULE_DIR);
+    let result = metamodule::exec_mount_script(defs::module_dir());
     match result {
         Ok(()) => {
             record(

@@ -29,7 +29,8 @@ object SuSFSConfig {
     // Defaults
     const val DEFAULT_UNAME = "default"
     const val DEFAULT_BUILD_TIME = "default"
-    const val CMDLINE_OR_BOOTCONFIG_FILE = "/data/adb/ko/cmdline_or_bootconfig.txt"
+    fun getCmdlineOrBootconfigFile(): String =
+        "${com.zen.knockout.ui.util.getKsuWorkingDir()}/cmdline_or_bootconfig.txt"
 
     @SuppressLint("SdCardPath")
     const val DEFAULT_ANDROID_DATA_PATH = "/sdcard/Android/data"

@@ -5,7 +5,7 @@
 //! per-stage script. Splitting them this way keeps every snippet small
 //! and reviewable, and makes it trivial to toggle / reorder them later.
 //!
-//! - [`prelude`] — `LOG_DIR` setup + `get_current_time` shell function +
+//! - [`prelude`] — `log_dir()` setup + `get_current_time` shell function +
 //!   the `ksud` binary existence check that every script shares
 //! - [`prop`]    — `module.prop` content
 //! - [`hide_bl`] — BL-hiding snippet (Shamiko-derived)

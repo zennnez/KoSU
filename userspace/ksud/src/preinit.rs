@@ -232,8 +232,8 @@ fn write_status(status: &[Status]) {
     for s in status {
         let _ = writeln!(content, "{} {} {}", s.id, s.state, s.message);
     }
-    let result = ensure_dir_exists(defs::WORKING_DIR)
-        .and_then(|()| write_atomic(Path::new(defs::PREINIT_STATUS_PATH), &content));
+    let result = ensure_dir_exists(defs::working_dir())
+        .and_then(|()| write_atomic(Path::new(defs::preinit_status_path()), &content));
     if let Err(e) = result {
         warn!("Failed to write preinit status: {e:#}");
     }
@@ -507,7 +507,7 @@ pub fn reset_bootcount() -> Result<()> {
 /// Per-module preinit state for the next boot: ok, no_space, error or bootloop.
 pub fn module_states() -> HashMap<String, String> {
     let bootloop = disabled_by_bootloop();
-    let Ok(content) = fs::read_to_string(defs::PREINIT_STATUS_PATH) else {
+    let Ok(content) = fs::read_to_string(defs::preinit_status_path()) else {
         return HashMap::new();
     };
     content
@@ -527,7 +527,7 @@ pub fn module_states() -> HashMap<String, String> {
 }
 
 pub fn status_of(id: &str) -> Option<(String, String)> {
-    let content = fs::read_to_string(defs::PREINIT_STATUS_PATH).ok()?;
+    let content = fs::read_to_string(defs::preinit_status_path()).ok()?;
     content.lines().find_map(|line| {
         let mut parts = line.splitn(3, ' ');
         (parts.next()? == id).then(|| {
@@ -548,6 +548,6 @@ pub fn print_status() {
     } else {
         println!("preinit: bootcount {count}/{BOOTCOUNT_LIMIT}");
     }
-    let content = fs::read_to_string(defs::PREINIT_STATUS_PATH).unwrap_or_default();
+    let content = fs::read_to_string(defs::preinit_status_path()).unwrap_or_default();
     print!("{content}");
 }

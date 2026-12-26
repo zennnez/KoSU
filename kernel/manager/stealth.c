@@ -20,12 +20,15 @@
 #include <linux/types.h>
 
 #include "manager/stealth.h"
+#include "policy/feature.h"
 #include "ksu.h"
 #include "klog.h" // IWYU pragma: keep
 
 #ifdef CONFIG_KSU_STEALTH
 
-#define KSU_STEALTH_PATH "/data/adb/ko/stealth"
+#define KSU_STEALTH_PATH_STD "/data/adb/ksu/stealth"
+#define KSU_STEALTH_PATH_PRIV "/data/adb/ko/stealth"
+#define ksu_stealth_path() (ksu_is_private_paths_enabled() ? KSU_STEALTH_PATH_PRIV : KSU_STEALTH_PATH_STD)
 
 static bool ksu_stealth_enabled;
 static bool ksu_stealth_loaded;
@@ -36,15 +39,17 @@ static int ksu_stealth_write(const char *data, size_t len)
 	const struct cred *saved;
 	loff_t off = 0;
 
+	const char *path = ksu_stealth_path();
+
 	saved = override_creds(ksu_cred);
-	fp = filp_open(KSU_STEALTH_PATH, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	fp = filp_open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 	if (IS_ERR(fp)) {
 		revert_creds(saved);
 		return PTR_ERR(fp);
 	}
 
 	if (ksu_kernel_write_compat(fp, data, len, &off) != (ssize_t)len)
-		pr_debug("stealth: short write to %s\n", KSU_STEALTH_PATH);
+		pr_debug("stealth: short write to %s\n", path);
 
 	filp_close(fp, NULL);
 	revert_creds(saved);
@@ -59,7 +64,7 @@ void ksu_stealth_load(void)
 
 	ksu_stealth_loaded = true;
 
-	fp = filp_open(KSU_STEALTH_PATH, O_RDONLY, 0);
+	fp = filp_open(ksu_stealth_path(), O_RDONLY, 0);
 	if (IS_ERR(fp)) {
 		/* Missing file means the mode is off. */
 		ksu_stealth_enabled = false;

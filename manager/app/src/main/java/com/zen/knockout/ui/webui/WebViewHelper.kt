@@ -90,7 +90,7 @@ internal suspend fun prepareWebView(
             }
 
             moduleName = moduleInfo.name
-            modDir = "/data/adb/pmods/${moduleId}"
+            modDir = "${com.zen.knockout.ui.util.getKsuModulesDir()}/${moduleId}"
         }
 
         webUIState.moduleName = moduleName

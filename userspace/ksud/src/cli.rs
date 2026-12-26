@@ -194,6 +194,12 @@ enum Commands {
         command: StealthOp,
     },
 
+    /// Enable, disable or query private paths mode
+    PrivatePaths {
+        #[command(subcommand)]
+        command: PrivatePathsOp,
+    },
+
     /// For developers
     Debug {
         #[command(subcommand)]
@@ -968,6 +974,16 @@ enum StealthOp {
 }
 
 #[derive(clap::Subcommand, Debug)]
+enum PrivatePathsOp {
+    /// Print enabled or disabled
+    Status,
+    /// Migrate to private /data/adb/{.ko,ko,pmods,pmods_update} paths
+    Enable,
+    /// Migrate back to standard /data/adb/{ksud,ksu,modules,modules_update} paths
+    Disable,
+}
+
+#[derive(clap::Subcommand, Debug)]
 enum Umount {
     /// Add mount point to umount list
     Add {
@@ -1282,6 +1298,12 @@ pub fn run() -> Result<()> {
             StealthOp::Status => crate::stealth::print_status(),
             StealthOp::Enable => crate::stealth::set_enabled(true),
             StealthOp::Disable => crate::stealth::set_enabled(false),
+        },
+
+        Commands::PrivatePaths { command } => match command {
+            PrivatePathsOp::Status => crate::private_paths::print_status(),
+            PrivatePathsOp::Enable => crate::private_paths::set_enabled(true),
+            PrivatePathsOp::Disable => crate::private_paths::set_enabled(false),
         },
 
         Commands::SoftReboot => crate::soft_reboot::soft_reboot(),

@@ -292,6 +292,9 @@
     <string name="settings_stealth">Stealth mode</string>
     <string name="settings_stealth_summary">Hide manager status from detection apps; GET_INFO stops reporting the manager flag</string>
     <string name="settings_stealth_failed">Stealth mode is not supported by this kernel</string>
+    <string name="settings_private_paths">Private paths</string>
+    <string name="settings_private_paths_summary">Store data and modules under /data/adb/{.ko,ko,pmods,pmods_update} instead of standard paths</string>
+    <string name="settings_private_paths_failed">Failed to switch private paths</string>
     <string name="settings_sulog">SU Log</string>
     <string name="settings_sulog_summary">Record Root-related events into KoSU sulog files</string>
     <string name="feature_status_unsupported_summary">Kernel does not support this feature</string>

@@ -85,8 +85,16 @@ print_title() {
   ui_print "$bar"
 }
 
+if [ -f /data/adb/.ko_private_paths ]; then
+  _KOSU_DAEMON="/data/adb/.ko"
+  _KOSU_WORK_DIR="/data/adb/ko"
+else
+  _KOSU_DAEMON="/data/adb/ksud"
+  _KOSU_WORK_DIR="/data/adb/ksu"
+fi
+
 check_sepolicy() {
-    /data/adb/.ko sepolicy check "$1"
+    "$_KOSU_DAEMON" sepolicy check "$1"
     return $?
 }
 
@@ -281,7 +289,7 @@ check_managed_features() {
     [ -z "$feature" ] && continue
 
     # Check feature status using ksud
-    local status=$(/data/adb/.ko feature check "$feature" 2>/dev/null)
+    local status=$("$_KOSU_DAEMON" feature check "$feature" 2>/dev/null)
 
     case "$status" in
       "unsupported")
@@ -439,7 +447,7 @@ install_module() {
 
     # Expose built-in KoZygisk during customize.sh for modules (e.g. PlayIntegrityFix)
     # that check /data/adb/modules/zygisksu or ZYGISK_ENABLED=1.
-    if [ -f /data/adb/ko/.dzg ]; then
+    if [ -f "$_KOSU_WORK_DIR/.dzg" ]; then
       export ZYGISK_ENABLED=1
       if [ ! -d /data/adb/modules/zygisksu ]; then
         [ ! -d /data/adb/modules ] && _KOSU_MODS_CREATED=1

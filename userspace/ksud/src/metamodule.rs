@@ -96,7 +96,7 @@ pub fn check_install_safety() -> Result<(), bool> {
         .join(defs::METAMODULE_METAINSTALL_SCRIPT)
         .exists()
         || metamodule_path.file_name().is_some_and(|module_id| {
-            Path::new(defs::MODULE_UPDATE_DIR)
+            Path::new(defs::module_update_dir())
                 .join(module_id)
                 .join(defs::METAMODULE_METAINSTALL_SCRIPT)
                 .exists()
@@ -232,7 +232,7 @@ pub fn exec_metauninstall_script(module_id: &str) -> Result<()> {
 
     info!("Executing metamodule metauninstall.sh for module: {module_id}");
 
-    let result = Command::new(assets::BUSYBOX_PATH)
+    let result = Command::new(assets::busybox_path())
         .args(["sh", metauninstall_path.to_str().unwrap()])
         .current_dir(metauninstall_path.parent().unwrap())
         .envs(crate::module::get_common_script_envs(
@@ -258,12 +258,12 @@ pub fn exec_mount_script(module_dir: &str) -> Result<()> {
 
     info!("Executing mount script for metamodule");
 
-    let result = Command::new(assets::BUSYBOX_PATH)
+    let result = Command::new(assets::busybox_path())
         .args(["sh", mount_script.to_str().unwrap()])
         .envs(crate::module::get_common_script_envs(
             get_metamodule_id().as_deref(),
         ))
-        .env("MODULE_DIR", module_dir)
+        .env("module_dir()", module_dir)
         .status()?;
 
     ensure!(

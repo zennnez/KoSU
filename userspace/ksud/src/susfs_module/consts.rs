@@ -2,8 +2,16 @@
 
 #[allow(dead_code)]
 pub const MODULE_ID: &str = "susfs_manager";
-pub const MODULE_PATH: &str = "/data/adb/pmods/susfs_manager";
-pub const LOG_DIR: &str = "/data/adb/ko/log";
+pub fn module_path() -> &'static str {
+    if crate::defs::is_private_paths_enabled() {
+        "/data/adb/pmods/susfs_manager"
+    } else {
+        "/data/adb/modules/susfs_manager"
+    }
+}
+pub fn log_dir() -> &'static str {
+    crate::defs::log_dir().trim_end_matches('/')
+}
 pub const DEFAULT_UNAME: &str = "default";
 pub const DEFAULT_BUILD_TIME: &str = "default";
 

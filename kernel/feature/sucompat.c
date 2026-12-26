@@ -57,9 +57,9 @@ static const struct ksu_feature_handler su_compat_handler = {
 
 static char __user *ksud_user_path(void)
 {
-    static const char ksud_path[] = KSUD_PATH;
+    const char *path = ksu_ksud_path();
 
-    return userspace_stack_buffer(ksud_path, sizeof(ksud_path));
+    return userspace_stack_buffer(path, strlen(path) + 1);
 }
 
 static char __user *empty_user_path(void)
@@ -87,7 +87,7 @@ static bool is_ksud_exists()
 {
     struct path path;
 
-    if (kern_path(KSUD_PATH, 0, &path) < 0) {
+    if (kern_path(ksu_ksud_path(), 0, &path) < 0) {
         return false;
     }
     path_put(&path);
@@ -210,7 +210,7 @@ static long ksu_handle_execve_sucompat_common(const char __user **filename_user,
     }
 
     old_cred = override_creds(ksu_cred);
-    ksud_file = filp_open(KSUD_PATH, O_PATH, 0);
+    ksud_file = filp_open(ksu_ksud_path(), O_PATH, 0);
     revert_creds(old_cred);
     if (IS_ERR(ksud_file)) {
         pr_err("open ksud err: %ld\n", PTR_ERR(ksud_file));
@@ -381,8 +381,11 @@ int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, voi
     pr_info("do_execveat_common su found\n");
 
     escape_with_root_profile();
-    // KSUD_PATH and SU_PATH have the same length, so this stays in place.
-    memcpy((void *)filename->name, KSUD_PATH, sizeof(KSUD_PATH));
+    // Both KSUD_PATH and KSUD_PRIVATE_PATH are <= sizeof(SU_PATH), so this stays in place.
+    {
+        const char *ksud_path = ksu_ksud_path();
+        memcpy((void *)filename->name, ksud_path, strlen(ksud_path) + 1);
+    }
 
     return 0;
 }

@@ -12,10 +12,21 @@ use crate::extension_id::ExtensionId;
 use crate::ksu_uapi;
 use crate::ksucalls::extension_io;
 
-const CONFIG_PATH: &str = const_format::concatcp!(defs::WORKING_DIR, ".version_spoof_config");
+fn config_path() -> &'static str {
+    if defs::is_private_paths_enabled() {
+        "/data/adb/ko/.version_spoof_config"
+    } else {
+        "/data/adb/ksu/.version_spoof_config"
+    }
+}
 const MAX_FULL_VERSION: usize = 254;
-const WARNING_HIDDEN_PATH: &str =
-    const_format::concatcp!(defs::WORKING_DIR, ".version_spoof_warning_hidden");
+fn warning_hidden_path() -> &'static str {
+    if defs::is_private_paths_enabled() {
+        "/data/adb/ko/.version_spoof_warning_hidden"
+    } else {
+        "/data/adb/ksu/.version_spoof_warning_hidden"
+    }
+}
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct VersionSpoofConfig {
@@ -38,7 +49,7 @@ struct VersionSpoofView {
 }
 
 fn load() -> Result<VersionSpoofConfig> {
-    let path = Path::new(CONFIG_PATH);
+    let path = Path::new(config_path());
     if !path.exists() {
         return Ok(VersionSpoofConfig::default());
     }
@@ -47,14 +58,14 @@ fn load() -> Result<VersionSpoofConfig> {
 }
 
 fn save(config: &VersionSpoofConfig) -> Result<()> {
-    fs::create_dir_all(Path::new(defs::WORKING_DIR))?;
+    fs::create_dir_all(Path::new(defs::working_dir()))?;
     let text = serde_json::to_string(config)?;
-    let mut temp = tempfile::NamedTempFile::new_in(defs::WORKING_DIR)?;
+    let mut temp = tempfile::NamedTempFile::new_in(defs::working_dir())?;
     temp.as_file()
         .set_permissions(fs::Permissions::from_mode(0o600))?;
     temp.write_all(text.as_bytes())?;
     temp.as_file().sync_all()?;
-    temp.persist(CONFIG_PATH)
+    temp.persist(config_path())
         .context("failed to persist version spoof config")?;
     Ok(())
 }
@@ -172,7 +183,7 @@ pub fn reset() -> Result<()> {
         default_full_version: [0; 255],
     };
     unsafe { extension_io(ExtensionId::VersionSpoof as u32, &raw mut cmd) }?;
-    match fs::remove_file(CONFIG_PATH) {
+    match fs::remove_file(config_path()) {
         Ok(()) => {}
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(e).context("runtime reset, but saved overrides could not be removed"),
@@ -228,7 +239,7 @@ pub fn apply_saved() -> Result<()> {
 }
 
 pub fn warning_hidden() -> Result<bool> {
-    match fs::read_to_string(WARNING_HIDDEN_PATH) {
+    match fs::read_to_string(warning_hidden_path()) {
         Ok(value) => Ok(value.trim() == "true"),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(error).context("failed to read version warning setting"),
@@ -236,9 +247,9 @@ pub fn warning_hidden() -> Result<bool> {
 }
 
 pub fn set_warning_hidden(hidden: bool) -> Result<()> {
-    fs::create_dir_all(Path::new(defs::WORKING_DIR))?;
+    fs::create_dir_all(Path::new(defs::working_dir()))?;
     fs::write(
-        WARNING_HIDDEN_PATH,
+        warning_hidden_path(),
         if hidden { "true\n" } else { "false\n" },
     )
     .context("failed to save version warning setting")?;

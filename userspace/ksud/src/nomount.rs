@@ -903,7 +903,7 @@ pub fn collect_plan_for(id: &str) -> Result<crate::nomount_plan::Plan> {
 #[cfg(target_os = "android")]
 fn collect_plan_filtered(only: Option<&str>) -> Result<crate::nomount_plan::Plan> {
     let cfg = crate::nomount_plan::PlanConfig::new(
-        std::path::Path::new(crate::defs::MODULE_DIR),
+        std::path::Path::new(crate::defs::module_dir()),
         std::path::Path::new("/"),
         std::path::Path::new("/system"),
     );
@@ -923,7 +923,7 @@ fn collect_plan_filtered(only: Option<&str>) -> Result<crate::nomount_plan::Plan
 #[cfg(target_os = "android")]
 pub fn collect_rule_counts() -> Result<Vec<(String, usize)>> {
     let cfg = crate::nomount_plan::PlanConfig::new(
-        std::path::Path::new(crate::defs::MODULE_DIR),
+        std::path::Path::new(crate::defs::module_dir()),
         std::path::Path::new("/"),
         std::path::Path::new("/system"),
     );
@@ -971,7 +971,7 @@ pub fn hot_unload(id: &str) -> Result<usize> {
     let driver = Driver::kernel();
     ensure_usable(&driver.probe())?;
     let cfg = crate::nomount_plan::PlanConfig::new(
-        std::path::Path::new(crate::defs::MODULE_DIR),
+        std::path::Path::new(crate::defs::module_dir()),
         std::path::Path::new("/"),
         std::path::Path::new("/system"),
     );
@@ -1239,7 +1239,7 @@ pub fn apply_current_plan() -> Result<InjectionResult> {
         error: warnings.first().cloned(),
     };
     if let Err(error) =
-        write_runtime_record(std::path::Path::new(crate::defs::NOMOUNT_RUNTIME), &record)
+        write_runtime_record(std::path::Path::new(crate::defs::nomount_runtime()), &record)
     {
         warnings.push(format!("runtime record not written: {error:#}"));
     }
@@ -1377,7 +1377,7 @@ fn log_injection(
 /// that only the full boot pass uses.
 #[cfg(target_os = "android")]
 fn append_mount_log(body: &str) -> Result<()> {
-    let path = Path::new(crate::defs::MOUNT_LOG);
+    let path = Path::new(crate::defs::mount_log());
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
     }
@@ -1464,7 +1464,7 @@ impl Status {
             applied_rules: 0,
             kernel_rules: 0,
             modules: collect_rule_counts().unwrap_or_default(),
-            uids: read_uid_config(std::path::Path::new(crate::defs::NOMOUNT_UIDS))
+            uids: read_uid_config(std::path::Path::new(crate::defs::nomount_uids()))
                 .map_or_else(|_| Vec::new(), |config| config.uids),
             uids_active: Vec::new(),
             deferred_to: installed_driver_module(),
@@ -1472,7 +1472,7 @@ impl Status {
             data_verified: None,
             data_error: None,
             driver_kind: None,
-            last_action: read_last_action(std::path::Path::new(crate::defs::NOMOUNT_LAST_ACTION)),
+            last_action: read_last_action(std::path::Path::new(crate::defs::nomount_last_action())),
             unavailable_code: None,
             unavailable_detail: None,
             uid_count: 0,
@@ -1732,7 +1732,7 @@ fn log_action(action: &str) {
     // exercise the codec and the planner instead.
     #[cfg(target_os = "android")]
     {
-        let path = std::path::Path::new(crate::defs::NOMOUNT_LAST_ACTION);
+        let path = std::path::Path::new(crate::defs::nomount_last_action());
         if let Err(error) = record_action(path, action) {
             log::warn!("nomount: could not record action {action}: {error:#}");
         }
@@ -1813,7 +1813,7 @@ pub fn print_rules(json: bool) -> Result<()> {
 /// Returns an error when the list cannot be read or the kernel refuses a change.
 #[cfg(target_os = "android")]
 pub fn apply_stored_uids() -> Result<(usize, usize)> {
-    let wanted = read_uid_config(std::path::Path::new(crate::defs::NOMOUNT_UIDS))?;
+    let wanted = read_uid_config(std::path::Path::new(crate::defs::nomount_uids()))?;
     sync_uids(&Driver::kernel(), &wanted)
 }
 
@@ -1923,7 +1923,7 @@ pub fn load_embedded_driver() -> Result<String> {
 /// Where the in-flight module-load step record lives on a device.
 #[cfg(target_os = "android")]
 fn load_attempt_path() -> &'static Path {
-    Path::new(crate::defs::NOMOUNT_LOAD_ATTEMPT)
+    Path::new(crate::defs::nomount_load_attempt())
 }
 
 /// Refuse to repeat a load that never returned.
@@ -1995,7 +1995,7 @@ fn load_lock_at(path: &Path) -> Result<std::fs::File> {
 
 #[cfg(target_os = "android")]
 fn load_lock() -> Result<std::fs::File> {
-    load_lock_at(Path::new(crate::defs::NOMOUNT_LOAD_LOCK))
+    load_lock_at(Path::new(crate::defs::nomount_load_lock()))
 }
 
 /// Forget the recorded step.
@@ -2006,8 +2006,8 @@ fn load_lock() -> Result<std::fs::File> {
 pub fn forget_inflight() -> Result<()> {
     forget_inflight_at(
         load_attempt_path(),
-        Path::new(crate::defs::MOUNT_INFLIGHT),
-        Path::new(crate::defs::NOMOUNT_LOAD_LOCK),
+        Path::new(crate::defs::mount_inflight()),
+        Path::new(crate::defs::nomount_load_lock()),
     )
 }
 
@@ -2076,7 +2076,7 @@ pub fn uid_edit(mode: Option<UidEdit>, uids: &[u32], json: bool) -> Result<()> {
         return print_uid_state(&driver, json, &mut out);
     };
 
-    let path = std::path::Path::new(crate::defs::NOMOUNT_UIDS);
+    let path = std::path::Path::new(crate::defs::nomount_uids());
     let mut config = read_uid_config(path)?;
     match edit {
         UidEdit::Set => config.uids = uids.to_vec(),
@@ -2116,7 +2116,7 @@ fn print_uid_state(
     out: &mut impl Write,
 ) -> Result<()> {
     let active = driver.list_uids()?;
-    let stored = read_uid_config(std::path::Path::new(crate::defs::NOMOUNT_UIDS))?;
+    let stored = read_uid_config(std::path::Path::new(crate::defs::nomount_uids()))?;
     if json {
         let payload = serde_json::json!({
             "schema_version": 1,

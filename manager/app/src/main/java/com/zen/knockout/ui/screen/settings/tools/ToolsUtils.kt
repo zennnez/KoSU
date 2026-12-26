@@ -3,6 +3,10 @@ package com.zen.knockout.ui.screen.settings.tools
 import android.content.Context
 import android.net.Uri
 import com.zen.knockout.R
+import com.zen.knockout.ui.util.getKsuBinaryDir
+import com.zen.knockout.ui.util.getKsuModulesDir
+import com.zen.knockout.ui.util.getKsuModulesUpdateDir
+import com.zen.knockout.ui.util.getKsuWorkingDir
 import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -199,7 +203,7 @@ suspend fun readCurrentCpuIdentity(): CpuInfo? = withContext(Dispatchers.IO) {
     }.getOrNull()
 }
 
-private const val BUSYBOX = "/data/adb/ko/bin/busybox"
+private fun busyboxPath(): String = "${getKsuBinaryDir()}/busybox"
 
 private fun backupTimestamp(): String =
     java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault())
@@ -223,11 +227,12 @@ private fun shellOk(cmd: String): Boolean =
  */
 suspend fun backupModulesToUri(context: Context, destUri: android.net.Uri): Boolean =
     withContext(Dispatchers.IO) {
-        val modulesDir = java.io.File("/data/adb/pmods")
+        val modDirPath = getKsuModulesDir()
+        val modulesDir = java.io.File(modDirPath)
         if (modulesDir.listFiles()?.isEmpty() != false) return@withContext false
 
         val tmpPath = "${context.cacheDir}/modules_backup_${backupTimestamp()}.tar"
-        val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/pmods \$(ls /data/adb/pmods)"
+        val tarCmd = "${busyboxPath()} tar -cpf '$tmpPath' -C $modDirPath \$(ls $modDirPath)"
         if (!shellOk(tarCmd)) return@withContext false
 
         return@withContext try {
@@ -249,11 +254,12 @@ suspend fun backupModulesToUri(context: Context, destUri: android.net.Uri): Bool
  */
 suspend fun backupAllowlistToUriTar(context: Context, destUri: android.net.Uri): Boolean =
     withContext(Dispatchers.IO) {
-        val allowlist = java.io.File("/data/adb/ko/.allowlist")
+        val workDir = getKsuWorkingDir()
+        val allowlist = java.io.File("$workDir/.allowlist")
         if (!allowlist.exists()) return@withContext false
 
         val tmpPath = "${context.cacheDir}/allowlist_backup_${backupTimestamp()}.tar"
-        val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/ko .allowlist"
+        val tarCmd = "${busyboxPath()} tar -cpf '$tmpPath' -C $workDir .allowlist"
         if (!shellOk(tarCmd)) return@withContext false
 
         return@withContext try {
@@ -286,7 +292,8 @@ suspend fun restoreModulesFromUri(context: Context, srcUri: android.net.Uri): Bo
             return@withContext false
         }
 
-        val extractCmd = "mkdir -p '/data/adb/pmods_update' && $BUSYBOX tar -xpf '$tmpPath' -C /data/adb/pmods_update"
+        val updateDir = getKsuModulesUpdateDir()
+        val extractCmd = "mkdir -p '$updateDir' && ${busyboxPath()} tar -xpf '$tmpPath' -C $updateDir"
         val result = shellOk(extractCmd)
 
         java.io.File(tmpPath).delete()
@@ -309,7 +316,7 @@ suspend fun restoreAllowlistFromUriTar(context: Context, srcUri: android.net.Uri
             return@withContext false
         }
 
-        val extractCmd = "$BUSYBOX tar -xpf '$tmpPath' -C /data/adb/ko"
+        val extractCmd = "${busyboxPath()} tar -xpf '$tmpPath' -C ${getKsuWorkingDir()}"
         val result = shellOk(extractCmd)
 
         java.io.File(tmpPath).delete()

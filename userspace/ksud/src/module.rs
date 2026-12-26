@@ -33,7 +33,7 @@ use std::{
 };
 use zip_extensions::inflate::zip_extract::zip_extract_file_to_memory;
 
-use crate::defs::{MODULE_DIR, MODULE_UPDATE_DIR, UPDATE_FILE_NAME};
+use crate::defs::{module_dir, module_update_dir, UPDATE_FILE_NAME};
 use crate::module::ModuleType::{Active, All};
 use std::os::unix::{prelude::PermissionsExt, process::CommandExt};
 
@@ -79,7 +79,7 @@ pub fn get_common_script_envs(module_id: Option<&str>) -> Vec<(&'static str, Str
             format!(
                 "{}:{}",
                 env_var("PATH").unwrap_or_default(),
-                defs::BINARY_DIR.trim_end_matches('/')
+                defs::binary_dir().trim_end_matches('/')
             ),
         ),
     ];
@@ -107,7 +107,7 @@ fn exec_install_script(module_file: &str, is_metamodule: bool, module_id: &str) 
     let install_script =
         metamodule::get_install_script(is_metamodule, INSTALLER_CONTENT, INSTALL_MODULE_SCRIPT)?;
 
-    let result = Command::new(assets::BUSYBOX_PATH)
+    let result = Command::new(assets::busybox_path())
         .args(["sh", "-c", &install_script])
         .envs(get_common_script_envs(Some(module_id)))
         .env("OUTFD", "1")
@@ -139,8 +139,8 @@ pub fn foreach_module(
     mut f: impl FnMut(&Path) -> Result<()>,
 ) -> Result<()> {
     let modules_dir = Path::new(match module_type {
-        ModuleType::Updated => MODULE_UPDATE_DIR,
-        _ => defs::MODULE_DIR,
+        ModuleType::Updated => module_update_dir(),
+        _ => defs::module_dir(),
     });
     let dir = std::fs::read_dir(modules_dir)?;
     for entry in dir.flatten() {
@@ -293,11 +293,11 @@ pub fn exec_script_with<T: AsRef<Path>>(
 ) -> Result<()> {
     info!("exec {}", path.as_ref().display());
 
-    let is_module_script = path.as_ref().starts_with(defs::MODULE_DIR);
+    let is_module_script = path.as_ref().starts_with(defs::module_dir());
     // Extract module_id from path if it matches /data/adb/pmods/{id}/...
     let module_id = if is_module_script {
         path.as_ref()
-            .strip_prefix(defs::MODULE_DIR)
+            .strip_prefix(defs::module_dir())
             .ok()
             .and_then(|p| p.components().next())
             .and_then(|c| c.as_os_str().to_str())
@@ -332,7 +332,7 @@ pub fn exec_script_with<T: AsRef<Path>>(
 
     let sigchld = SigchldBlock::block().context("Failed to block SIGCHLD")?;
     let original_sigmask = sigchld.previous;
-    let mut command = Command::new(assets::BUSYBOX_PATH);
+    let mut command = Command::new(assets::busybox_path());
     unsafe {
         command.pre_exec(move || {
             if libc::sigprocmask(
@@ -431,7 +431,7 @@ pub fn load_text<P: AsRef<Path>>(filename: P) -> std::io::Result<String> {
 
 #[cfg(all(target_os = "android", target_arch = "aarch64"))]
 pub fn load_all_lua_modules(lua: &Lua) -> LuaResult<()> {
-    let modules_dir = Path::new("/data/adb/pmods");
+    let modules_dir = Path::new(defs::module_dir());
 
     let modules: Table = if let Ok(t) = lua.globals().get("modules") {
         t
@@ -621,7 +621,7 @@ pub fn prune_modules() -> Result<()> {
     })?;
 
     // collect remaining modules, if none, clean up metamodule record
-    let remaining_modules: Vec<_> = std::fs::read_dir(defs::MODULE_DIR)?
+    let remaining_modules: Vec<_> = std::fs::read_dir(defs::module_dir())?
         .filter_map(std::result::Result::ok)
         .filter(|entry| entry.path().join("module.prop").exists())
         .collect();
@@ -696,7 +696,7 @@ fn collect_rc_files<P: AsRef<Path>>(
 /// removed module is skipped even if the other dir has an enabled copy.
 fn next_boot_modules() -> BTreeMap<String, PathBuf> {
     let mut modules: BTreeMap<String, Option<PathBuf>> = BTreeMap::new();
-    for src_dir in [defs::MODULE_UPDATE_DIR, defs::MODULE_DIR] {
+    for src_dir in [defs::module_update_dir(), defs::module_dir()] {
         let Ok(entries) = std::fs::read_dir(src_dir) else {
             continue;
         };
@@ -804,7 +804,7 @@ pub fn regenerate_preinit() -> Result<()> {
 }
 
 pub fn handle_updated_modules() -> Result<()> {
-    let modules_root = Path::new(MODULE_DIR);
+    let modules_root = Path::new(module_dir());
     foreach_module(ModuleType::Updated, |updated_module| {
         if !updated_module.is_dir() {
             return Ok(());
@@ -847,8 +847,8 @@ fn install_module_to_system(zip: &str) -> Result<String> {
     assets::ensure_binaries(false).with_context(|| "Failed to extract assets")?;
 
     // first check if working dir is usable
-    ensure_dir_exists(defs::WORKING_DIR).with_context(|| "Failed to create working dir")?;
-    ensure_dir_exists(defs::BINARY_DIR).with_context(|| "Failed to create bin dir")?;
+    ensure_dir_exists(defs::working_dir()).with_context(|| "Failed to create working dir")?;
+    ensure_dir_exists(defs::binary_dir()).with_context(|| "Failed to create bin dir")?;
 
     // read the module_id from zip, if failed it will return early.
     let mut buffer: Vec<u8> = Vec::new();
@@ -894,8 +894,8 @@ fn install_module_to_system(zip: &str) -> Result<String> {
         bail!("Metamodule installation blocked");
     }
 
-    // All modules (including metamodules) are installed to MODULE_UPDATE_DIR
-    let updated_dir = Path::new(defs::MODULE_UPDATE_DIR).join(module_id);
+    // All modules (including metamodules) are installed to module_update_dir()
+    let updated_dir = Path::new(defs::module_update_dir()).join(module_id);
 
     if is_metamodule {
         info!("Installing metamodule: {module_id}");
@@ -938,8 +938,8 @@ fn install_module_to_system(zip: &str) -> Result<String> {
     );
 
     // Ensure module directory exists and set SELinux context
-    ensure_dir_exists(defs::MODULE_UPDATE_DIR)?;
-    setsyscon(defs::MODULE_UPDATE_DIR)?;
+    ensure_dir_exists(defs::module_update_dir())?;
+    setsyscon(defs::module_update_dir())?;
 
     // Prepare target directory
     println!("- Installing to {}", updated_dir.display());
@@ -973,7 +973,7 @@ fn install_module_to_system(zip: &str) -> Result<String> {
         return Ok(module_id.to_owned());
     }
 
-    let module_dir = Path::new(MODULE_DIR).join(module_id);
+    let module_dir = Path::new(module_dir()).join(module_id);
     // A metamodule doing its own hot install may have moved the marker into the live dir
     std::fs::remove_file(module_dir.join(defs::HOT_INSTALL_MARKER)).ok();
     ensure_dir_exists(&module_dir)?;
@@ -1013,7 +1013,7 @@ pub fn install_module(zip: &str) -> Result<()> {
 pub fn undo_uninstall_module(id: &str) -> Result<()> {
     validate_module_id(id)?;
 
-    let module_path = Path::new(defs::MODULE_DIR).join(id);
+    let module_path = Path::new(defs::module_dir()).join(id);
     ensure!(module_path.exists(), "Module {id} not found");
 
     // Remove the remove mark
@@ -1034,7 +1034,7 @@ pub fn undo_uninstall_module(id: &str) -> Result<()> {
 pub fn uninstall_module(id: &str) -> Result<()> {
     validate_module_id(id)?;
 
-    let module_path = Path::new(defs::MODULE_DIR).join(id);
+    let module_path = Path::new(defs::module_dir()).join(id);
     ensure!(module_path.exists(), "Module {id} not found");
 
     // Mark for removal
@@ -1061,7 +1061,7 @@ pub fn run_action(id: &str) -> Result<()> {
     validate_module_id(id)?;
     ksucalls::ensure_uapi_version_matched()?;
 
-    let action_script_path = format!("/data/adb/pmods/{id}/action.sh");
+    let action_script_path = format!("{}{id}/action.sh", defs::module_dir());
     #[cfg(all(target_os = "android", target_arch = "aarch64"))]
     {
         if Path::new(&action_script_path).exists() {
@@ -1079,7 +1079,7 @@ pub fn run_action(id: &str) -> Result<()> {
 pub fn enable_module(id: &str) -> Result<()> {
     validate_module_id(id)?;
 
-    let module_path = Path::new(defs::MODULE_DIR).join(id);
+    let module_path = Path::new(defs::module_dir()).join(id);
     ensure!(module_path.exists(), "Module {id} not found");
 
     let disable_path = module_path.join(defs::DISABLE_FILE_NAME);
@@ -1098,7 +1098,7 @@ pub fn enable_module(id: &str) -> Result<()> {
 }
 
 pub fn disable_module(id: &str) -> Result<()> {
-    let module_path = Path::new(defs::MODULE_DIR).join(id);
+    let module_path = Path::new(defs::module_dir()).join(id);
     ensure!(module_path.exists(), "Module {id} not found");
 
     let disable_path = module_path.join(defs::DISABLE_FILE_NAME);
@@ -1132,7 +1132,7 @@ pub fn uninstall_all_modules() -> Result<()> {
 
 fn mark_all_modules(flag_file: &str) -> Result<()> {
     // we assume the module dir is already mounted
-    let dir = std::fs::read_dir(defs::MODULE_DIR)?;
+    let dir = std::fs::read_dir(defs::module_dir())?;
     for entry in dir.flatten() {
         let path = entry.path();
         let flag = path.join(flag_file);
@@ -1145,7 +1145,7 @@ fn mark_all_modules(flag_file: &str) -> Result<()> {
 }
 
 fn read_hosts_lines() -> Result<Vec<String>> {
-    match std::fs::read_to_string(defs::HOSTS_FILE) {
+    match std::fs::read_to_string(defs::hosts_file()) {
         Ok(content) => Ok(content
             .lines()
             .map(str::trim)
@@ -1153,12 +1153,12 @@ fn read_hosts_lines() -> Result<Vec<String>> {
             .map(ToString::to_string)
             .collect()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(e) => Err(e).with_context(|| format!("read {}", defs::HOSTS_FILE)),
+        Err(e) => Err(e).with_context(|| format!("read {}", defs::hosts_file())),
     }
 }
 
 fn write_hosts_lines(lines: &[String]) -> Result<()> {
-    if let Some(parent) = Path::new(defs::HOSTS_FILE).parent() {
+    if let Some(parent) = Path::new(defs::hosts_file()).parent() {
         std::fs::create_dir_all(parent)
             .with_context(|| format!("create {}", parent.display()))?;
     }
@@ -1167,8 +1167,8 @@ fn write_hosts_lines(lines: &[String]) -> Result<()> {
         content.push_str(line);
         content.push('\n');
     }
-    std::fs::write(defs::HOSTS_FILE, content)
-        .with_context(|| format!("write {}", defs::HOSTS_FILE))
+    std::fs::write(defs::hosts_file(), content)
+        .with_context(|| format!("write {}", defs::hosts_file()))
 }
 
 /// Manage the shared hosts hiding list. Entries use the standard
@@ -1179,11 +1179,11 @@ pub fn hosts_hide(action: &str, hosts: &[String]) -> Result<()> {
     match action {
         "status" => {
             if lines.is_empty() {
-                println!("hosts file {}: not present (0 entries)", defs::HOSTS_FILE);
+                println!("hosts file {}: not present (0 entries)", defs::hosts_file());
             } else {
                 println!(
                     "hosts file {}: {} entr{}",
-                    defs::HOSTS_FILE,
+                    defs::hosts_file(),
                     lines.len(),
                     if lines.len() == 1 { "y" } else { "ies" }
                 );
@@ -1434,7 +1434,7 @@ fn list_module(path: &str) -> Vec<HashMap<String, String>> {
 }
 
 pub fn list_modules() -> Result<()> {
-    let modules = list_module(defs::MODULE_DIR);
+    let modules = list_module(defs::module_dir());
     println!("{}", serde_json::to_string_pretty(&modules)?);
     Ok(())
 }

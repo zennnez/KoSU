@@ -7,7 +7,7 @@
 //! external providers, safe mode, the boot guard, health receipts, integrity of
 //! the staged payload, evidence and diagnostics.
 //!
-//! * `KOZYGISK_DIR` plays the role of `$MODDIR`: binaries, staged libraries
+//! * `kozygisk_dir()` plays the role of `$MODDIR`: binaries, staged libraries
 //!   and the `module.prop` the monitor reads when it starts.
 //! * `KOZYGISK_WORK_DIR` is the runtime directory shared with the injected
 //!   processes; it has to stay in sync with KoZygisk's `workDirectory`. The
@@ -19,13 +19,13 @@
 //! installed, its own directory is left untouched and the built-in steps aside.
 
 use crate::defs::{
-    DISABLE_FILE_NAME, KOZYGISK_DIR, KOZYGISK_FLAG, KOZYGISK_WORK_DIR, LEGACY_KOZYGISK_DIR,
-    LEGACY_KOZYGISK_FLAG, LEGACY_KOZYGISK_WORK_DIR, MODULE_DIR, REMOVE_FILE_NAME, WORKING_DIR,
+    DISABLE_FILE_NAME, KOZYGISK_WORK_DIR, LEGACY_KOZYGISK_WORK_DIR, REMOVE_FILE_NAME,
+    is_private_paths_enabled, kozygisk_dir, kozygisk_flag, legacy_kozygisk_dir,
+    legacy_kozygisk_flag, module_dir,
 };
 use crate::restorecon::setsyscon;
 use crate::utils::{ensure_dir_exists, ensure_file_exists, is_safe_mode};
 use anyhow::{Context, Result, bail};
-use const_format::concatcp;
 use log::{error, info, warn};
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -60,13 +60,23 @@ const FAILURE_LIMIT: u32 = 3;
 const LOG_BACKUPS: u32 = 3;
 const LOG_MAX_BYTES: u64 = 1024 * 1024;
 
-const FAILURES_PATH: &str = concatcp!(WORKING_DIR, ".dzg_failures");
-const BLOCKED_PATH: &str = concatcp!(WORKING_DIR, ".dzg_blocked");
-const QUARANTINE_PATH: &str = concatcp!(WORKING_DIR, ".dzg_quarantine");
+fn failures_path() -> &'static str {
+    if is_private_paths_enabled() { "/data/adb/ko/.dzg_failures" } else { "/data/adb/ksu/.dzg_failures" }
+}
+fn blocked_path() -> &'static str {
+    if is_private_paths_enabled() { "/data/adb/ko/.dzg_blocked" } else { "/data/adb/ksu/.dzg_blocked" }
+}
+fn quarantine_path() -> &'static str {
+    if is_private_paths_enabled() { "/data/adb/ko/.dzg_quarantine" } else { "/data/adb/ksu/.dzg_quarantine" }
+}
 /// Survives a disable: a report is what the user keeps after the engine is gone.
-const REPORT_DIR: &str = concatcp!(WORKING_DIR, "dzg/reports/");
+fn dzg_report_dir() -> &'static str {
+    if is_private_paths_enabled() { "/data/adb/ko/dzg/reports/" } else { "/data/adb/ksu/dzg/reports/" }
+}
 /// Receipt of the last completed boot, rewritten on every `boot-completed`.
-const HEALTH_PATH: &str = concatcp!(WORKING_DIR, ".dzg_health.json");
+fn health_path() -> &'static str {
+    if is_private_paths_enabled() { "/data/adb/ko/.dzg_health.json" } else { "/data/adb/ksu/.dzg_health.json" }
+}
 
 /// Bring an install from the NyaZygisk-backed built-in over to KoZygisk.
 ///
@@ -74,8 +84,8 @@ const HEALTH_PATH: &str = concatcp!(WORKING_DIR, ".dzg_health.json");
 /// keeps Zygisk on. The old staging directory is removed only once nothing is
 /// running from it; a live monitor keeps tracing init until the reboot.
 pub fn migrate_legacy() {
-    let old_flag = Path::new(LEGACY_KOZYGISK_FLAG);
-    let new_flag = Path::new(KOZYGISK_FLAG);
+    let old_flag = Path::new(legacy_kozygisk_flag());
+    let new_flag = Path::new(kozygisk_flag());
     if old_flag.exists() {
         if new_flag.exists() {
             let _ = fs::remove_file(old_flag);
@@ -89,7 +99,12 @@ pub fn migrate_legacy() {
     // The private rename changed the enable flag from ".kazezygisk" to ".dzg".
     // Preserve the enabled state across the upgrade, otherwise Zygisk and its
     // modules (e.g. Vector) silently turn off.
-    let renamed_flag = Path::new(concatcp!(WORKING_DIR, ".kazezygisk"));
+    let renamed_flag_str = if is_private_paths_enabled() {
+        "/data/adb/ko/.kazezygisk"
+    } else {
+        "/data/adb/ksu/.kazezygisk"
+    };
+    let renamed_flag = Path::new(renamed_flag_str);
     if renamed_flag.exists() {
         if new_flag.exists() {
             let _ = fs::remove_file(renamed_flag);
@@ -103,9 +118,9 @@ pub fn migrate_legacy() {
     // A monitor from the previous build runs out of the old staging dir. Removing
     // its binaries while it traces init would be worse than leaving them for the
     // reboot, so only prune when the directory has no live process.
-    let old_dir = Path::new(LEGACY_KOZYGISK_DIR);
+    let old_dir = Path::new(legacy_kozygisk_dir());
     if old_dir.exists() && !any_staged_process_in(old_dir) {
-        remove_leftover(LEGACY_KOZYGISK_DIR);
+        remove_leftover(legacy_kozygisk_dir());
         if !Path::new(KOZYGISK_WORK_DIR).join("config.prop").exists() {
             let old_config = Path::new(LEGACY_KOZYGISK_WORK_DIR).join("config.prop");
             if let Ok(content) = fs::read(&old_config) {
@@ -116,9 +131,14 @@ pub fn migrate_legacy() {
     }
 
     // Same for the renamed-away "kazezygisk" staging dir.
-    let renamed_dir = Path::new(concatcp!(WORKING_DIR, "kazezygisk/"));
+    let renamed_dir_str = if is_private_paths_enabled() {
+        "/data/adb/ko/kazezygisk/"
+    } else {
+        "/data/adb/ksu/kazezygisk/"
+    };
+    let renamed_dir = Path::new(renamed_dir_str);
     if renamed_dir.exists() && !any_staged_process_in(renamed_dir) {
-        remove_leftover(concatcp!(WORKING_DIR, "kazezygisk/"));
+        remove_leftover(renamed_dir_str);
     }
 }
 
@@ -132,7 +152,7 @@ fn any_staged_process_in(dir: &Path) -> bool {
 }
 
 pub fn is_enabled() -> bool {
-    Path::new(KOZYGISK_FLAG).exists()
+    Path::new(kozygisk_flag()).exists()
 }
 
 /// Enabled, not latched off and not in safe mode: the engine may start.
@@ -141,7 +161,7 @@ pub fn is_operational() -> bool {
 }
 
 pub fn enable() -> Result<()> {
-    ensure_file_exists(KOZYGISK_FLAG)?;
+    ensure_file_exists(kozygisk_flag())?;
     info!("KoZygisk has been enabled");
     Ok(())
 }
@@ -158,7 +178,7 @@ fn remove_leftover(dir: &str) {
 /// Remove the staged payload but keep `reports/`: a diagnostics ZIP is what a user
 /// still needs after they turn the engine off because it misbehaves.
 fn cleanup_staging() {
-    let dir = Path::new(KOZYGISK_DIR);
+    let dir = Path::new(kozygisk_dir());
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
@@ -184,7 +204,7 @@ pub fn disable() -> Result<()> {
     // takes effect on the next boot, it does not kill a running Zygisk. They are
     // stopped by a soft reboot and die with the system on a real one, at which point
     // `cleanup_disabled` drops the files.
-    let flag = Path::new(KOZYGISK_FLAG);
+    let flag = Path::new(kozygisk_flag());
     if flag.exists() {
         fs::remove_file(flag).with_context(|| "Failed to remove builtin zygisk flag")?;
     }
@@ -211,15 +231,15 @@ pub fn cleanup_disabled() -> Result<()> {
         warn!("KoZygisk cleanup skipped, its monitor is still running");
         return Ok(());
     }
-    let staged = Path::new(KOZYGISK_DIR).exists();
+    let staged = Path::new(kozygisk_dir()).exists();
     if staged {
         cleanup_staging();
     }
     if staged && !standalone_engine_installed() {
         remove_leftover(KOZYGISK_WORK_DIR);
     }
-    if !any_staged_process_in(Path::new(LEGACY_KOZYGISK_DIR)) {
-        remove_leftover(LEGACY_KOZYGISK_DIR);
+    if !any_staged_process_in(Path::new(legacy_kozygisk_dir())) {
+        remove_leftover(legacy_kozygisk_dir());
         remove_leftover(LEGACY_KOZYGISK_WORK_DIR);
     }
     Ok(())
@@ -232,7 +252,7 @@ pub fn cleanup_disabled() -> Result<()> {
 /// `config.prop` lives in the shared work dir and has to survive a built-in cleanup;
 /// a module marked for removal is on its way out and does not count.
 fn standalone_engine_installed() -> bool {
-    let Ok(entries) = fs::read_dir(MODULE_DIR) else {
+    let Ok(entries) = fs::read_dir(module_dir()) else {
         return false;
     };
     entries.flatten().any(|entry| {
@@ -270,7 +290,7 @@ fn staged_processes(prefix: &str) -> Vec<(i32, String)> {
         let Ok(exe) = fs::read_link(entry.path().join("exe")) else {
             continue;
         };
-        if !exe.starts_with(KOZYGISK_DIR) {
+        if !exe.starts_with(kozygisk_dir()) {
             continue;
         }
         let name = exe.file_name().and_then(|name| name.to_str()).unwrap_or("");
@@ -468,7 +488,7 @@ fn daemon_reported_modules(content: &str) -> Vec<(String, DaemonModule)> {
 
 /// Display name and version of an installed module, falling back to its directory id.
 fn module_identity(id: &str) -> (String, String) {
-    let prop = fs::read_to_string(Path::new(MODULE_DIR).join(id).join("module.prop"))
+    let prop = fs::read_to_string(Path::new(module_dir()).join(id).join("module.prop"))
         .map_or_else(|_| HashMap::new(), |content| parse_module_prop(&content));
     let name = prop.get("name").cloned().unwrap_or_else(|| id.to_owned());
     let version = prop
@@ -484,7 +504,7 @@ fn zn_module_state(id: &str) -> String {
     let Ok(content) = fs::read_to_string(state_file) else {
         return "unknown".to_owned();
     };
-    let prefix = format!("/data/adb/pmods/{id}/");
+    let prefix = format!("{}{id}/", module_dir());
     let mut failed = false;
     for line in content.lines() {
         let Some((state, lib)) = line.split_once(' ') else {
@@ -560,7 +580,7 @@ fn is_companion(process: &ProcessEntry, id: &str) -> bool {
         return process
             .argv
             .get(1)
-            .is_some_and(|lib| lib.starts_with(&format!("/data/adb/pmods/{id}/")));
+            .is_some_and(|lib| lib.starts_with(&format!("{}{id}/", module_dir())));
     }
     name == id
 }
@@ -679,7 +699,7 @@ pub fn injected_modules() -> Vec<InjectedModule> {
 
 /// Every enabled module that ships Zygisk code, used when no daemon report exists.
 fn installed_modules() -> Vec<InjectedModule> {
-    let Ok(entries) = fs::read_dir(MODULE_DIR) else {
+    let Ok(entries) = fs::read_dir(module_dir()) else {
         return Vec::new();
     };
     let mut modules = Vec::new();
@@ -783,7 +803,7 @@ fn module_prop() -> Option<HashMap<String, String>> {
             return Some(prop);
         }
     }
-    if let Ok(content) = fs::read_to_string(Path::new(KOZYGISK_DIR).join("module.prop")) {
+    if let Ok(content) = fs::read_to_string(Path::new(kozygisk_dir()).join("module.prop")) {
         return Some(parse_module_prop(&content));
     }
     let data = crate::assets::get_asset_data(ASSET_MODULE_PROP).ok()?;
@@ -943,7 +963,7 @@ fn provider_info() -> ImplementationInfo {
     let mut disabled = None;
 
     let mut dirs: Vec<PathBuf> = Vec::new();
-    if let Ok(entries) = fs::read_dir(MODULE_DIR) {
+    if let Ok(entries) = fs::read_dir(module_dir()) {
         for entry in entries.flatten() {
             dirs.push(entry.path());
         }
@@ -1037,7 +1057,7 @@ fn module_prop_id(path: &Path) -> String {
 
 /// Provider module directories that are enabled right now.
 fn active_providers() -> Vec<PathBuf> {
-    let Ok(entries) = fs::read_dir(MODULE_DIR) else {
+    let Ok(entries) = fs::read_dir(module_dir()) else {
         return Vec::new();
     };
     let mut dirs: Vec<PathBuf> = entries
@@ -1063,7 +1083,7 @@ fn active_providers() -> Vec<PathBuf> {
 /// The installed provider module with this id, matched by directory name or `module.prop`
 /// id like the module list does.
 fn provider_dir(id: &str) -> Option<PathBuf> {
-    let entries = fs::read_dir(MODULE_DIR).ok()?;
+    let entries = fs::read_dir(module_dir()).ok()?;
     entries.flatten().map(|entry| entry.path()).find(|path| {
         if !path.is_dir() {
             return false;
@@ -1320,7 +1340,7 @@ fn switch_to_provider(id: &str) -> Result<()> {
     disable()?;
     // Only the staged copy: the work dir is shared with a standalone NyaZygisk module,
     // and `cleanup_disabled` skips it once nothing of ours is staged.
-    remove_leftover(KOZYGISK_DIR);
+    remove_leftover(kozygisk_dir());
 
     let mut daemon_up = || !provider_pids(&dirs).is_empty();
     let started = start_provider(&dir).is_ok_and(|entry| {
@@ -1568,7 +1588,7 @@ fn wait_until(mut condition: impl FnMut() -> bool, secs: u32) -> bool {
 
 /// `(version, versionCode)` of the staged build, read from the staged `module.prop`.
 pub fn version() -> Option<(String, String)> {
-    let content = fs::read_to_string(Path::new(KOZYGISK_DIR).join("module.prop")).ok()?;
+    let content = fs::read_to_string(Path::new(kozygisk_dir()).join("module.prop")).ok()?;
     let get = |key: &str| {
         content
             .lines()
@@ -1649,7 +1669,7 @@ fn install_executable(dest: &Path, data: &[u8]) -> Result<()> {
 }
 
 fn daemon_bin_path() -> Option<PathBuf> {
-    let bin = Path::new(KOZYGISK_DIR).join("bin");
+    let bin = Path::new(kozygisk_dir()).join("bin");
     ["kozygiskd64", "kozygiskd32"]
         .iter()
         .map(|name| bin.join(name))
@@ -1705,7 +1725,7 @@ fn verify_staged() -> Result<()> {
         let Some(want) = expected.get(asset) else {
             bail!("KoZygisk manifest has no entry for {asset}");
         };
-        let path = Path::new(KOZYGISK_DIR).join(&dst);
+        let path = Path::new(kozygisk_dir()).join(&dst);
         let data = fs::read(&path).with_context(|| format!("read {}", path.display()))?;
         let got = sha256::digest(&data);
         if !got.eq_ignore_ascii_case(want) {
@@ -1721,7 +1741,7 @@ pub fn verify_payload() -> Result<()> {
     verify_staged()
 }
 
-/// Stage binaries and libraries from the embedded assets into `KOZYGISK_DIR`.
+/// Stage binaries and libraries from the embedded assets into `kozygisk_dir()`.
 fn stage_assets(dir: &Path) {
     match crate::assets::get_asset_data(ASSET_MODULE_PROP) {
         Ok(data) => {
@@ -1816,7 +1836,7 @@ fn bootstrap_engine() -> Result<()> {
     if let Err(e) = apply_sepolicy() {
         warn!("apply KoZygisk sepolicy failed: {e}");
     }
-    let dir = Path::new(KOZYGISK_DIR);
+    let dir = Path::new(kozygisk_dir());
     ensure_dir_exists(dir)?;
     // Deliberately not wiped: on a late load or soft reboot a monitor from the previous
     // session may still own the control socket here.
@@ -2117,18 +2137,18 @@ fn write_counter(path: &str, value: u32) -> Result<()> {
 
 /// Consecutive completed boots in which the engine was expected but unhealthy.
 pub fn guard_failures() -> u32 {
-    read_counter(FAILURES_PATH)
+    read_counter(failures_path())
 }
 
 /// Whether the guard has latched the engine off.
 pub fn guard_blocked() -> bool {
-    Path::new(BLOCKED_PATH).exists()
+    Path::new(blocked_path()).exists()
 }
 
 /// Drop the latch and the counter. Used by safe mode and an explicit switch.
 pub fn clear_guard_latch() {
-    let _ = fs::remove_file(BLOCKED_PATH);
-    let _ = fs::remove_file(FAILURES_PATH);
+    let _ = fs::remove_file(blocked_path());
+    let _ = fs::remove_file(failures_path());
 }
 
 /// Early boot: safe mode is the user asking for a clean system, so the guard must not
@@ -2154,7 +2174,7 @@ pub fn guard_on_boot_completed() -> Result<()> {
         return Ok(());
     }
     if !is_enabled() {
-        let _ = write_counter(FAILURES_PATH, 0);
+        let _ = write_counter(failures_path(), 0);
         write_health_receipt("disabled", "the engine is disabled");
         return Ok(());
     }
@@ -2169,13 +2189,13 @@ pub fn guard_on_boot_completed() -> Result<()> {
     }
 
     if engine_healthy() {
-        let _ = write_counter(FAILURES_PATH, 0);
+        let _ = write_counter(failures_path(), 0);
         write_health_receipt("ok", "monitor tracing and zygote injected");
         return Ok(());
     }
 
     let failures = guard_failures().saturating_add(1);
-    write_counter(FAILURES_PATH, failures)?;
+    write_counter(failures_path(), failures)?;
     let reason = unhealthy_reason();
     warn!("KoZygisk boot {failures}/{FAILURE_LIMIT} without a healthy engine: {reason}");
     record_evidence(
@@ -2186,10 +2206,10 @@ pub fn guard_on_boot_completed() -> Result<()> {
 
     if failures >= FAILURE_LIMIT {
         fs::write(
-            BLOCKED_PATH,
+            blocked_path(),
             format!("{failures} consecutive unhealthy boots: {reason}\n"),
         )
-        .with_context(|| format!("write {BLOCKED_PATH}"))?;
+        .with_context(|| format!("write {}", blocked_path()))?;
         warn!(
             "KoZygisk latched off after {failures} unhealthy boots; `ksud kozygisk guard clear` re-enables it"
         );
@@ -2253,7 +2273,7 @@ fn boot_id() -> String {
 
 /// Receipt of the last completed boot, readable by the app without root.
 pub fn health_report() -> serde_json::Value {
-    let stored: serde_json::Value = fs::read_to_string(HEALTH_PATH)
+    let stored: serde_json::Value = fs::read_to_string(health_path())
         .ok()
         .and_then(|content| serde_json::from_str(&content).ok())
         .unwrap_or(serde_json::Value::Null);
@@ -2296,7 +2316,7 @@ fn write_health_receipt(status: &str, reason: &str) {
         "blocked": guard_blocked(),
     });
     if let Ok(content) = serde_json::to_string_pretty(&receipt) {
-        let _ = fs::write(HEALTH_PATH, content);
+        let _ = fs::write(health_path(), content);
     }
 }
 
@@ -2305,7 +2325,7 @@ fn write_health_receipt(status: &str, reason: &str) {
 // ---------------------------------------------------------------------------
 
 fn report_dir() -> PathBuf {
-    PathBuf::from(REPORT_DIR)
+    PathBuf::from(dzg_report_dir())
 }
 
 fn evidence_path() -> PathBuf {
@@ -2356,7 +2376,7 @@ fn rotate_one(path: &Path) {
 /// Rotate the monitor and evidence logs. Called when a monitor is about to start, so
 /// each boot gets a fresh live log without losing the previous one.
 pub fn rotate_logs() {
-    rotate_one(&Path::new(KOZYGISK_DIR).join("monitor.log"));
+    rotate_one(&Path::new(kozygisk_dir()).join("monitor.log"));
     rotate_one(&evidence_path());
 }
 
@@ -2395,10 +2415,10 @@ pub fn create_report() -> Result<PathBuf> {
         "engine-evidence.log",
         &read(Path::new(KOZYGISK_WORK_DIR).join("evidence.log")),
     )?;
-    add("quarantine.txt", &read(PathBuf::from(QUARANTINE_PATH)))?;
+    add("quarantine.txt", &read(PathBuf::from(quarantine_path())))?;
     add(
         "monitor.log",
-        &read(Path::new(KOZYGISK_DIR).join("monitor.log")),
+        &read(Path::new(kozygisk_dir()).join("monitor.log")),
     )?;
 
     let mut processes = String::new();
@@ -2485,7 +2505,7 @@ fn read_quarantine_file(path: &Path) -> Vec<String> {
 
 /// Module ids the engine keeps out of injection.
 pub fn quarantine_list() -> Vec<String> {
-    read_quarantine_file(Path::new(QUARANTINE_PATH))
+    read_quarantine_file(Path::new(quarantine_path()))
 }
 
 fn sync_quarantine(ids: &[String]) -> Result<()> {
@@ -2494,7 +2514,7 @@ fn sync_quarantine(ids: &[String]) -> Result<()> {
         content.push_str(id);
         content.push('\n');
     }
-    fs::write(QUARANTINE_PATH, &content).with_context(|| format!("write {QUARANTINE_PATH}"))?;
+    fs::write(quarantine_path(), &content).with_context(|| format!("write {}", quarantine_path()))?;
     // The engine runs from the runtime directory and reads its own copy there. A user
     // who edits the ksud file by hand is still honoured on the next sync.
     create_sys_perm(KOZYGISK_WORK_DIR)?;

@@ -9,7 +9,6 @@ use std::path::Path;
 use crate::defs;
 use crate::feature_id::{FeatureId, parse_feature_id};
 
-const FEATURE_CONFIG_PATH: &str = concatcp!(defs::WORKING_DIR, ".feature_config");
 #[allow(clippy::unreadable_literal)]
 const FEATURE_MAGIC: u32 = 0x7f4b5355;
 const FEATURE_VERSION: u32 = 1;
@@ -37,7 +36,7 @@ fn is_forced(id: u32) -> bool {
 }
 
 pub fn load_binary_config() -> Result<HashMap<u32, u64>> {
-    let path = Path::new(FEATURE_CONFIG_PATH);
+    let path = Path::new(defs::feature_config_path());
     if !path.exists() {
         log::info!("Feature config not found, using defaults");
         return Ok(HashMap::new());
@@ -92,9 +91,9 @@ pub fn load_binary_config() -> Result<HashMap<u32, u64>> {
 }
 
 pub fn save_binary_config(features: &HashMap<u32, u64>) -> Result<()> {
-    crate::utils::ensure_dir_exists(Path::new(defs::WORKING_DIR))?;
+    crate::utils::ensure_dir_exists(Path::new(defs::working_dir()))?;
 
-    let path = Path::new(FEATURE_CONFIG_PATH);
+    let path = Path::new(defs::feature_config_path());
     let mut file = File::create(path).with_context(|| "Failed to create feature config")?;
 
     file.write_all(&FEATURE_MAGIC.to_le_bytes())

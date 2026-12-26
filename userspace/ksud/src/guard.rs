@@ -33,7 +33,13 @@ const DEFAULT_CATALOG: &str = include_str!("../assets/guard.json");
 const REMOTE_CATALOG_URL: &str =
     "https://raw.githubusercontent.com/KazeSU/KazeSU/main/userspace/ksud/assets/guard.json";
 #[cfg(target_os = "android")]
-const CATALOG_CACHE_PATH: &str = const_format::concatcp!(crate::defs::WORKING_DIR, "guard.json");
+fn catalog_cache_path() -> &'static str {
+    if crate::defs::is_private_paths_enabled() {
+        "/data/adb/ko/guard.json"
+    } else {
+        "/data/adb/ksu/guard.json"
+    }
+}
 
 #[cfg(target_os = "android")]
 const GUARD_CONFIG_MODULE: &str = "internal.koguard";
@@ -54,7 +60,10 @@ const MAX_EVIDENCE_CHARS: usize = 160;
 /// Roots whose recursive deletion or overwrite is never a normal module action.
 /// A module's own `/data/adb/pmods/<id>` tree is intentionally absent: it must
 /// stay free to clean itself (the OriginGuard false positive).
-const PROTECTED_PATHS: [&str; 12] = [
+const PROTECTED_PATHS: [&str; 15] = [
+    "/data/adb/modules",
+    "/data/adb/modules_update",
+    "/data/adb/ksu",
     "/data/adb/pmods",
     "/data/adb/pmods_update",
     "/data/adb/ko",
@@ -191,7 +200,7 @@ fn bundled_catalog() -> Catalog {
 
 #[cfg(target_os = "android")]
 fn load_catalog() -> Catalog {
-    std::fs::read(CATALOG_CACHE_PATH)
+    std::fs::read(catalog_cache_path())
         .ok()
         .and_then(|bytes| parse_catalog(&bytes).ok())
         .unwrap_or_else(bundled_catalog)
@@ -316,7 +325,11 @@ fn is_protected_path(path: &str) -> bool {
         }
         // A module is allowed to clean its own tree. Only wiping the whole
         // modules directory (exactly the root, usually via `/*`) is destructive.
-        if *root == "/data/adb/pmods" || *root == "/data/adb/pmods_update" {
+        if *root == "/data/adb/pmods"
+            || *root == "/data/adb/pmods_update"
+            || *root == "/data/adb/modules"
+            || *root == "/data/adb/modules_update"
+        {
             return false;
         }
         path.strip_prefix(*root)
@@ -774,7 +787,7 @@ pub fn print_status() {
 #[cfg(target_os = "android")]
 fn fetch_remote_catalog() -> Option<Vec<u8>> {
     // Busybox wget, invoked directly: no shell parsing and no extra timeout binary.
-    let output = std::process::Command::new(crate::assets::BUSYBOX_PATH)
+    let output = std::process::Command::new(crate::assets::busybox_path())
         .args(["wget", "-q", "-T", "20", "-O", "-", REMOTE_CATALOG_URL])
         .output()
         .ok()?;
@@ -794,8 +807,9 @@ pub fn update_catalog() -> Result<()> {
     let bytes = fetch_remote_catalog()
         .with_context(|| format!("failed to download {REMOTE_CATALOG_URL}"))?;
     let catalog = parse_catalog(&bytes).with_context(|| "remote rule catalog is invalid")?;
-    std::fs::write(CATALOG_CACHE_PATH, &bytes)
-        .with_context(|| format!("failed to write {CATALOG_CACHE_PATH}"))?;
+    let cache_path = catalog_cache_path();
+    std::fs::write(cache_path, &bytes)
+        .with_context(|| format!("failed to write {cache_path}"))?;
     println!(
         "Updated KoGuard rules to version {} ({} rules, {})",
         catalog.version,

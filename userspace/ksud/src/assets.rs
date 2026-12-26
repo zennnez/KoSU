@@ -4,13 +4,32 @@ use rust_embed::RustEmbed;
 #[cfg(target_os = "android")]
 mod android {
     use crate::assets::Asset;
-    use crate::defs::BINARY_DIR;
+    use crate::defs::{binary_dir, daemon_path, is_private_paths_enabled};
     use crate::utils::ensure_binary;
-    use const_format::concatcp;
 
-    pub const RESETPROP_PATH: &str = concatcp!(BINARY_DIR, "resetprop");
-    pub const BUSYBOX_PATH: &str = concatcp!(BINARY_DIR, "busybox");
-    pub const BOOTCTL_PATH: &str = concatcp!(BINARY_DIR, "bootctl");
+    pub fn resetprop_path() -> &'static str {
+        if is_private_paths_enabled() {
+            "/data/adb/ko/t2v9q/resetprop"
+        } else {
+            "/data/adb/ksu/bin/resetprop"
+        }
+    }
+
+    pub fn busybox_path() -> &'static str {
+        if is_private_paths_enabled() {
+            "/data/adb/ko/t2v9q/busybox"
+        } else {
+            "/data/adb/ksu/bin/busybox"
+        }
+    }
+
+    pub fn bootctl_path() -> &'static str {
+        if is_private_paths_enabled() {
+            "/data/adb/ko/t2v9q/bootctl"
+        } else {
+            "/data/adb/ksu/bin/bootctl"
+        }
+    }
 
     pub fn ensure_binaries(ignore_if_exist: bool) -> anyhow::Result<()> {
         for file in Asset::iter() {
@@ -24,7 +43,7 @@ mod android {
                 // don't extract internal executables, kernel modules, and built-in zygisk assets
                 continue;
             }
-            let path = std::path::PathBuf::from(format!("{BINARY_DIR}{file}"));
+            let path = std::path::PathBuf::from(format!("{}{}", binary_dir(), file));
             // Match ensure_binary's exists semantics before fetching/decompressing the asset.
             if ignore_if_exist && path.exists() {
                 continue;
@@ -35,9 +54,9 @@ mod android {
         }
 
         // Create resetprop -> ksud symlink (resetprop is now built into ksud)
-        let resetprop_link = RESETPROP_PATH;
+        let resetprop_link = resetprop_path();
         let _ = std::fs::remove_file(resetprop_link);
-        std::os::unix::fs::symlink("/data/adb/.ko", resetprop_link)?;
+        std::os::unix::fs::symlink(daemon_path(), resetprop_link)?;
 
         Ok(())
     }
