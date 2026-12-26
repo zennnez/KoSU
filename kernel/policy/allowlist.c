@@ -509,7 +509,14 @@ void ksu_load_allow_list()
     size_t app_profile_size;
 
     // load allowlist now!
-    fp = filp_open(ksu_allowlist_path(), O_RDONLY, 0);
+    const char *primary_path = ksu_allowlist_path();
+    fp = filp_open(primary_path, O_RDONLY, 0);
+    if (IS_ERR(fp) && PTR_ERR(fp) == -ENOENT) {
+        const char *fallback_path = ksu_is_private_paths_enabled()
+            ? KERNEL_SU_ALLOWLIST_STD
+            : KERNEL_SU_ALLOWLIST_PRIV;
+        fp = filp_open(fallback_path, O_RDONLY, 0);
+    }
     if (IS_ERR(fp)) {
         pr_err("load_allow_list open file failed: %ld\n", PTR_ERR(fp));
         return;
