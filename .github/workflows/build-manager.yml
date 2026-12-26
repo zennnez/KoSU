@@ -375,19 +375,66 @@ jobs:
             name: ${{ steps.determine.outputs.title }}-gradle-${{ matrix.build_type }}
             path: artifacts/${{ steps.determine.outputs.title }}-gradle-${{ matrix.build_type }}
       
-      - name: Download ksud artifacts
+      - name: Download arm64 ksud
+        if: contains(needs.prepare.outputs.ksud_targets, 'aarch64-linux-android')
         uses: actions/download-artifact@v8
         with:
-          pattern: "ksud-*"
-          path: artifacts
+          name: ksud-aarch64-linux-android
+          path: artifacts/ksud-aarch64-linux-android
+
+      - name: Download x86_64 ksud
+        if: contains(needs.prepare.outputs.ksud_targets, 'x86_64-linux-android')
+        uses: actions/download-artifact@v8
+        with:
+          name: ksud-x86_64-linux-android
+          path: artifacts/ksud-x86_64-linux-android
+
+      - name: Download arm ksud
+        if: contains(needs.prepare.outputs.ksud_targets, 'armv7-linux-androideabi')
+        uses: actions/download-artifact@v8
+        with:
+          name: ksud-armv7-linux-androideabi
+          path: artifacts/ksud-armv7-linux-androideabi
+
+      - name: Download RISC-V ksud
+        if: contains(needs.prepare.outputs.ksud_targets, 'riscv64-linux-android')
+        uses: actions/download-artifact@v8
+        with:
+          name: ksud-riscv64-linux-android
+          path: artifacts/ksud-riscv64-linux-android
 
       - name: Place manager apk and ksud artifacts
+        env:
+          REQ_ARCH: ${{ inputs.arch || 'aarch64' }}
         run: |
           mkdir -p manager/app/build/outputs/apk/${{ matrix.build_type }}
-          APKS=$(find artifacts/${{ steps.determine.outputs.title }}-gradle-${{ matrix.build_type }} -type f -name "*.apk")
-          APKS=$(echo "$APKS" | tr '\n' ' ')
-          test -n "$APKS"
-          cp -f $APKS manager/app/build/outputs/apk/${{ matrix.build_type }}/
+          for apk in $(find artifacts/${{ steps.determine.outputs.title }}-gradle-${{ matrix.build_type }} -type f -name "*.apk"); do
+            base=$(basename "$apk")
+            case "$REQ_ARCH" in
+              aarch64)
+                case "$base" in
+                  *-x86_64-*|*-armeabi-v7a-*|*-riscv64-*) continue ;;
+                esac
+                ;;
+              x86_64)
+                case "$base" in
+                  *-arm64-v8a-*|*-armeabi-v7a-*|*-riscv64-*) continue ;;
+                esac
+                ;;
+              arm)
+                case "$base" in
+                  *-arm64-v8a-*|*-x86_64-*|*-riscv64-*) continue ;;
+                esac
+                ;;
+              riscv64)
+                case "$base" in
+                  *-arm64-v8a-*|*-armeabi-v7a-*|*-x86_64-*) continue ;;
+                esac
+                ;;
+            esac
+            cp -f "$apk" manager/app/build/outputs/apk/${{ matrix.build_type }}/
+          done
+          ls -la manager/app/build/outputs/apk/${{ matrix.build_type }}/
 
           for triple in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android riscv64-linux-android; do
             if [ -d "artifacts/ksud-$triple" ]; then
