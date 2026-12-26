@@ -326,8 +326,15 @@ static int private_paths_feature_get(u64 *value)
 
 static int private_paths_feature_set(u64 value)
 {
+    struct path dir_path;
     bool enable = value != 0;
+    const char *target_dir = enable ? "/data/adb/ko" : "/data/adb/ksu";
+
     ksu_set_private_paths_enabled(enable);
+    if (kern_path(target_dir, 0, &dir_path) == 0) {
+        path_put(&dir_path);
+        ksu_persistent_allow_list();
+    }
     pr_info("feature: private_paths set to %d\n", enable ? 1 : 0);
     return 0;
 }

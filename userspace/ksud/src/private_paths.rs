@@ -208,5 +208,6 @@ pub fn set_enabled(enable: bool) -> Result<()> {
         sync_kernel_feature();
     }
 
+    let _ = crate::restorecon::lsetfilecon(defs::daemon_path(), crate::restorecon::KSU_CON);
     print_status()
 }
