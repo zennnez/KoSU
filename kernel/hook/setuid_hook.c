@@ -11,6 +11,10 @@
 #include <linux/types.h>
 #include <linux/uaccess.h>
 #include <linux/uidgid.h>
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs_def.h>
+#include "selinux/selinux.h"
+#endif
 
 #include "policy/allowlist.h"
 #include "hook/setuid_hook.h"
@@ -21,6 +25,16 @@
 #include "hook/tp_marker.h"
 #include "feature/kernel_umount.h"
 #include "feature/mount_hide.h"
+
+#ifdef CONFIG_KSU_SUSFS
+extern u32 susfs_zygote_next_sid;
+extern struct work_struct susfs_extra_works;
+static inline void ksu_handle_extra_susfs_work(void)
+{
+    if (!work_pending(&susfs_extra_works))
+        schedule_work(&susfs_extra_works);
+}
+#endif // #ifdef CONFIG_KSU_SUSFS
 
 int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
 {
@@ -45,6 +59,16 @@ int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
         ksu_mark_task(current, true);
     } else {
         ksu_unmark_current();
+#ifdef CONFIG_KSU_SUSFS
+        susfs_set_current_proc_no_su();
+        if (is_isolated_process(new_uid) || (is_appuid(new_uid) && ksu_uid_should_umount(new_uid))) {
+            susfs_set_current_proc_umounted();
+            if (susfs_is_sid_equal(current_cred(), susfs_zygote_next_sid)) {
+                susfs_set_current_proc_umounted_for_zygote_next();
+            }
+            ksu_handle_extra_susfs_work();
+        }
+#endif // #ifdef CONFIG_KSU_SUSFS
     }
 
     // Handle kernel umount

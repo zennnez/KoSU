@@ -7,6 +7,9 @@
 #include <linux/fcntl.h>
 #include <linux/ptrace.h>
 #include <linux/static_key.h>
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs_def.h>
+#endif
 
 #include "arch.h"
 #include "klog.h" // IWYU pragma: keep
@@ -43,6 +46,9 @@ static int ksu_handle_init_mark_tracker(const char __user **filename_user)
     } else if (likely(strstr(path, "/app_process") == NULL && strstr(path, "/adbd") == NULL &&
                       strstr(path, "/stub_zygote") == NULL)) {
         ksu_unmark_current();
+#ifdef CONFIG_KSU_SUSFS
+        susfs_set_current_proc_no_su();
+#endif // #ifdef CONFIG_KSU_SUSFS
     }
 
     return 0;

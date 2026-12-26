@@ -6,6 +6,9 @@
 #include <linux/sched.h>
 #include <linux/workqueue.h>
 #include <linux/moduleparam.h>
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs.h>
+#endif
 
 #include "policy/allowlist.h"
 #include "policy/app_profile.h"
@@ -191,6 +194,10 @@ int __init kernelsu_init(void)
 #ifdef CONFIG_KSU_TRACEPOINT_HOOK
     ksu_syscall_hook_init();
 #endif
+
+#ifdef CONFIG_KSU_SUSFS
+    susfs_init();
+#endif // #ifdef CONFIG_KSU_SUSFS
 
 #ifdef CONFIG_KSU_MANUAL_HOOK
     ksu_lsm_hook_built_in_init();
