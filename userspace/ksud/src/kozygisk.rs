@@ -303,8 +303,23 @@ fn staged_processes(prefix: &str) -> Vec<(i32, String)> {
 }
 
 fn is_monitor_pid(pid: i32) -> bool {
-    fs::read(format!("/proc/{pid}/cmdline"))
+    if fs::read(format!("/proc/{pid}/cmdline"))
         .is_ok_and(|bytes| bytes.split(|b| *b == 0).any(|arg| arg == b"monitor"))
+    {
+        return true;
+    }
+    // kozygiskd wipes argv/cmdline after startup; identify the monitor by its lock fd.
+    let Ok(entries) = fs::read_dir(format!("/proc/{pid}/fd")) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        fs::read_link(entry.path()).is_ok_and(|target| {
+            target
+                .file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name == "init_monitor.lock")
+        })
+    })
 }
 
 /// Our monitor, with the pid and name the app shows.
@@ -1900,9 +1915,24 @@ fn bootstrap_engine() -> Result<()> {
 /// its owner, so a connect is what proves liveness.
 fn monitor_reachable() -> bool {
     let socket = Path::new(KOZYGISK_WORK_DIR).join("init_monitor");
-    std::os::unix::net::UnixDatagram::unbound()
+    if std::os::unix::net::UnixDatagram::unbound()
         .and_then(|sock| sock.connect(socket))
         .is_ok()
+    {
+        return true;
+    }
+    let Some(daemon_bin) = daemon_bin_path() else {
+        return false;
+    };
+    Command::new(daemon_bin)
+        .args(["--workdir", KOZYGISK_WORK_DIR, "status"])
+        .output()
+        .is_ok_and(|out| {
+            out.status.success()
+                && String::from_utf8_lossy(&out.stdout)
+                    .lines()
+                    .any(|line| line.trim() == "monitor_socket=alive")
+        })
 }
 
 /// A zygote rewrites its argv[0] but never sets its thread name, so its comm reads
