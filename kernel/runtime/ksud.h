@@ -26,7 +26,11 @@ void ksu_execveat_hook_ksud(const struct pt_regs *regs);
 void ksu_handle_execveat_ksud(const char *path, struct user_arg_ptr *argv);
 void ksu_stop_input_hook_runtime(void);
 
+#ifdef CONFIG_KSU_SUSFS
+int ksu_handle_sys_read(unsigned int fd);
+#else
 int ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_ptr);
+#endif
 int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *value);
 void ksu_handle_initrc(struct file *file);
 

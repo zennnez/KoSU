@@ -406,9 +406,18 @@ static void stop_init_rc_hook(void)
     pr_info("unregister init_rc syscall hook\n");
 }
 #else
+#ifdef CONFIG_KSU_SUSFS
+extern struct static_key_true ksu_is_init_rc_hook_enabled;
+#endif
+
 static void stop_init_rc_hook(void)
 {
-    /* init.rc is proxied through the patched read path / LSM helper. */
+#ifdef CONFIG_KSU_SUSFS
+    if (static_key_enabled(&ksu_is_init_rc_hook_enabled)) {
+        static_branch_disable(&ksu_is_init_rc_hook_enabled);
+        pr_info("unregister init_rc susfs hook\n");
+    }
+#endif
 }
 #endif
 
@@ -451,7 +460,11 @@ static void ksu_install_rc_hook(struct file *file)
     file->f_op = &fops_proxy;
 }
 
+#ifdef CONFIG_KSU_SUSFS
+int ksu_handle_sys_read(unsigned int fd)
+#else
 int ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_ptr)
+#endif
 {
     struct file *file = fget(fd);
     if (!file) {
