@@ -1,4 +1,5 @@
 #include "policy/feature.h"
+#include "policy/allowlist.h"
 #include "klog.h" // IWYU pragma: keep
 
 #include <linux/bitmap.h>
@@ -325,8 +326,10 @@ static int private_paths_feature_get(u64 *value)
 
 static int private_paths_feature_set(u64 value)
 {
-    ksu_set_private_paths_enabled(value != 0);
-    pr_info("feature: private_paths set to %d\n", value != 0 ? 1 : 0);
+    bool enable = value != 0;
+    ksu_set_private_paths_enabled(enable);
+    ksu_persistent_allow_list();
+    pr_info("feature: private_paths set to %d\n", enable ? 1 : 0);
     return 0;
 }
 

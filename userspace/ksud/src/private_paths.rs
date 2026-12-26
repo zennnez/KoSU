@@ -135,15 +135,17 @@ pub fn set_enabled(enable: bool) -> Result<()> {
         }
         update_metamodule_symlink(STD_MODULES, PRIV_MODULES);
 
-        fs::write(defs::PRIVATE_PATHS_FLAG, b"1\n")
-            .with_context(|| format!("failed to create {}", defs::PRIVATE_PATHS_FLAG))?;
-        defs::set_private_paths_cache(true);
-        sync_kernel_feature();
-
+        // Delete legacy paths BEFORE enabling kernel redirect so fs/namei.c
+        // does not redirect STD_* removals onto the newly copied PRIV_* dirs.
         let _ = fs::remove_dir_all(STD_WORKING);
         let _ = fs::remove_dir_all(STD_MODULES);
         let _ = fs::remove_dir_all(STD_MODULES_UPDATE);
         let _ = fs::remove_file(STD_DAEMON);
+
+        fs::write(defs::PRIVATE_PATHS_FLAG, b"1\n")
+            .with_context(|| format!("failed to create {}", defs::PRIVATE_PATHS_FLAG))?;
+        defs::set_private_paths_cache(true);
+        sync_kernel_feature();
     } else {
         // Turn kernel redirect OFF first so copies hit real paths cleanly.
         let _ = ksucalls::set_feature(defs::PRIVATE_PATHS_FEATURE_ID, 0);
@@ -170,6 +172,7 @@ pub fn set_enabled(enable: bool) -> Result<()> {
         let _ = fs::remove_dir_all(PRIV_MODULES);
         let _ = fs::remove_dir_all(PRIV_MODULES_UPDATE);
         let _ = fs::remove_file(PRIV_DAEMON);
+        sync_kernel_feature();
     }
 
     print_status()
