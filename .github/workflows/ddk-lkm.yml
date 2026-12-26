@@ -242,7 +242,7 @@ jobs:
         fi
 
         SRC="$GITHUB_WORKSPACE/kernel/susfs"
-        VERSION=$(sed -n 's/^#define SUSFS_VERSION \"\(.*\)\"/\1/p' "$SRC/susfs.h")
+        VERSION=$(sed -n 's/^#define SUSFS_VERSION_STR "\(.*\)"/\1/p' "$SRC/susfs_abi.h" 2>/dev/null || true)
         COMMIT=$(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD 2>/dev/null || echo unknown)
         BRANCH=$(git -C "$GITHUB_WORKSPACE" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)
 
