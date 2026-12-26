@@ -4,8 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import com.zen.knockout.R
-import com.zen.knockout.ui.kernelFlash.util.AssetsUtil
+import com.zen.knockout.ui.kernelFlash.util.AnyKernelPatcher
 import com.zen.knockout.ui.kernelFlash.util.KpmTools
+import com.zen.knockout.ui.util.getKsuDaemonPath
 import com.zen.knockout.ui.util.getRootShell
 import com.zen.knockout.ui.util.install
 import com.zen.knockout.ui.util.rootAvailable
@@ -316,24 +317,20 @@ class HorizonKernelWorker(
         }
         val versionRegex = """\d+\.\d+\.\d+""".toRegex()
         val version = kernelVersion.let { versionRegex.find(it) }?.value ?: ""
-        val toolName = if (version.isNotEmpty()) {
-            val parts = version.split('.')
-            if (parts.size >= 2) {
-                val major = parts[0].toIntOrNull() ?: 0
-                val minor = parts[1].toIntOrNull() ?: 0
-                if (major < 5 || (major == 5 && minor <= 10)) "5_10" else "5_15+"
-            } else {
-                "5_15+"
-            }
-        } else {
-            "5_15+"
+        val ksudPath = getKsuDaemonPath()
+        if (!File(ksudPath).isFile) {
+            throw IOException("Bundled ksud is unavailable: $ksudPath")
         }
-        val toolPath = "${sessionDir.absolutePath}/mkbootfs"
-        AssetsUtil.exportFiles(context, "$toolName-mkbootfs", toolPath)
-        state.addLog("${context.getString(R.string.kernel_version_log, version)} ${context.getString(R.string.tool_version_log, toolName)}")
-        requireCommand(false,
-            $$"sed -i '/chmod -R 755 tools bin;/i cp -f $$toolPath $AKHOME/tools;' $$binaryPath"
-        )
+        val toolFile = File(sessionDir, "mkbootfs")
+        toolFile.writeText(AnyKernelPatcher.buildMkbootfsWrapper(ksudPath))
+        state.addLog("${context.getString(R.string.kernel_version_log, version)} ${context.getString(R.string.tool_version_log, "ksud")}")
+        val binaryFile = File(binaryPath)
+        val patchedBinary = AnyKernelPatcher.injectMkbootfsCopy(binaryFile.readText(), toolFile.absolutePath)
+        val tempBinary = File(binaryFile.parentFile, "${binaryFile.name}.tmp")
+        tempBinary.writeText(patchedBinary)
+        if (!tempBinary.renameTo(binaryFile)) {
+            throw IOException("Failed to update update-binary")
+        }
     }
 
     private fun flash() {
@@ -364,6 +361,7 @@ class HorizonKernelWorker(
                 writer.flush()
             }
 
+            val recentNonUiOutput = ArrayDeque<String>(40)
             process.inputStream.bufferedReader().use { reader ->
                 reader.lineSequence().forEach { line ->
                     if (line.startsWith("ui_print")) {
@@ -381,10 +379,14 @@ class HorizonKernelWorker(
                                 state.updateProgress(0.95f)
                             }
                         }
+                    } else if (line.isNotBlank()) {
+                        if (recentNonUiOutput.size == 40) recentNonUiOutput.removeFirst()
+                        recentNonUiOutput.addLast(line)
                     }
                 }
             }
             if (process.waitFor() != 0) {
+                recentNonUiOutput.forEach { state.addLog(it) }
                 throw IOException(context.getString(R.string.flash_failed_message))
             }
         } finally {
