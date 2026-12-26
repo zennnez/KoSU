@@ -403,11 +403,13 @@ int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr,
 }
 #endif // CONFIG_KSU_MANUAL_HOOK
 
-int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)
+int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv_user, void *envp_user, int *flags)
 {
     struct filename *filename;
-    struct user_arg_ptr uargv = { .ptr.native = (const char __user *const __user *)argv };
     const struct cred *old_cred;
+
+    if (!ksu_su_compat_enabled)
+        return 0;
 
     if (!filename_ptr)
         return 0;
@@ -416,16 +418,9 @@ int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, voi
     if (IS_ERR_OR_NULL(filename) || !filename->name)
         return 0;
 
-    // Only the plain execve()/execveat(AT_FDCWD, ..., 0) case is redirected.
     if (fd && *fd != AT_FDCWD)
         return 0;
     if (flags && *flags != 0)
-        return 0;
-
-    // Keep the existing ksud/init/zygote bookkeeping.
-    ksu_handle_execveat_ksud(filename->name, &uargv);
-
-    if (!ksu_su_compat_enabled)
         return 0;
 
     if (!ksu_is_allow_uid_for_current(current_uid().val))
@@ -452,6 +447,37 @@ int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, voi
     }
 
     return 0;
+}
+
+int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)
+{
+    struct filename *filename;
+
+    if (!filename_ptr)
+        return 0;
+
+    filename = *filename_ptr;
+    if (IS_ERR_OR_NULL(filename) || !filename->name)
+        return 0;
+
+    // Only the plain execve()/execveat(AT_FDCWD, ..., 0) case is redirected.
+    if (fd && *fd != AT_FDCWD)
+        return 0;
+    if (flags && *flags != 0)
+        return 0;
+
+    // Keep the existing ksud/init/zygote bookkeeping.
+#ifdef CONFIG_KSU_SUSFS
+    if (argv)
+        ksu_handle_execveat_ksud(filename->name, (struct user_arg_ptr *)argv);
+#else
+    {
+        struct user_arg_ptr uargv = { .ptr.native = (const char __user *const __user *)argv };
+        ksu_handle_execveat_ksud(filename->name, &uargv);
+    }
+#endif
+
+    return ksu_handle_execveat_sucompat(fd, filename_ptr, argv, envp, flags);
 }
 
 void ksu_stop_ksud_execve_hook(void)

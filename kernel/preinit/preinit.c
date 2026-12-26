@@ -100,6 +100,9 @@ static bool is_selinux_setup(const char __user *const __user *argv_user)
 bool ksu_preinit_handle_execve(const char __user **filename_user, const char __user *const __user *argv_user,
                                int orig_nr, struct pt_regs *regs, long *ret)
 {
+#ifndef CONFIG_KSU_TRACEPOINT_HOOK
+    return false;
+#else
     const char __user *orig_filename;
     char path[sizeof(INIT_PATH) + 1];
     char fd_path[32];
@@ -161,6 +164,7 @@ bool ksu_preinit_handle_execve(const char __user **filename_user, const char __u
         *ret = ksu_syscall_table[orig_nr](regs);
     }
     return true;
+#endif // CONFIG_KSU_TRACEPOINT_HOOK
 }
 
 #if defined(CONFIG_KSU_SUSFS) && !defined(CONFIG_KSU_TRACEPOINT_HOOK)
