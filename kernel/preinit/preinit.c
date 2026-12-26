@@ -177,7 +177,7 @@ int ksu_setup_preinit_file(struct filename **filename_ptr, struct user_arg_ptr *
     if (!filename_ptr || IS_ERR_OR_NULL(*filename_ptr) || !(*filename_ptr)->name)
         return -EINVAL;
 
-    if (strcmp((*filename_ptr)->name, INIT_PATH) || !is_selinux_setup(argv_user))
+    if (strcmp((*filename_ptr)->name, INIT_PATH) || !argv_user || !is_selinux_setup(argv_user->ptr.native))
         return -EINVAL;
 
     file = xchg(&ksu_preinit_file, NULL);
