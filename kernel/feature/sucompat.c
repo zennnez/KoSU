@@ -94,6 +94,7 @@ static bool is_ksud_exists()
     return true;
 }
 
+#ifdef CONFIG_KSU_TRACEPOINT_HOOK
 long ksu_handle_faccessat_sucompat(int orig_nr, struct pt_regs *regs)
 {
     const char __user **filename_user, *orig_filename;
@@ -273,6 +274,7 @@ long ksu_handle_execveat_sucompat(const char __user **filename_user, int orig_nr
     return ksu_handle_execve_sucompat_common(filename_user, (const char __user *const __user *)PT_REGS_PARM3(regs),
                                              PT_REGS_SYSCALL_PARM4(regs), true, orig_nr, regs);
 }
+#endif // CONFIG_KSU_TRACEPOINT_HOOK
 
 #ifndef CONFIG_KSU_TRACEPOINT_HOOK
 #ifdef CONFIG_KSU_MANUAL_HOOK
