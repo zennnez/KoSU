@@ -29,6 +29,8 @@ endif
 # mode as a compiler define; tracepoint is the default when manual is off.
 ifeq ($(CONFIG_KSU_MANUAL_HOOK),y)
 ccflags-y += -DCONFIG_KSU_MANUAL_HOOK=1
+else ifeq ($(CONFIG_KSU_SUSFS),y)
+ccflags-y += -DCONFIG_KSU_SUSFS=1
 else
 ccflags-y += -DCONFIG_KSU_TRACEPOINT_HOOK=1
 endif

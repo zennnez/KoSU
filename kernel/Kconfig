@@ -23,7 +23,7 @@ config KSU_DEBUG
 
 choice
 	prompt "KernelSU hooking method"
-	depends on KSU
+	depends on KSU && !KSU_SUSFS
 	default KSU_TRACEPOINT_HOOK if KPROBES
 	default KSU_MANUAL_HOOK
 	help
