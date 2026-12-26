@@ -57,6 +57,9 @@ int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
             spin_unlock_irq(&current->sighand->siglock);
         }
         ksu_mark_task(current, true);
+#ifdef CONFIG_KSU_SUSFS
+        susfs_clear_current_proc_no_su();
+#endif
     } else {
         ksu_unmark_current();
 #ifdef CONFIG_KSU_SUSFS

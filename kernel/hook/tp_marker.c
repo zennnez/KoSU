@@ -7,6 +7,9 @@
 
 #include "policy/allowlist.h"
 #include "selinux/selinux.h"
+#ifdef CONFIG_KSU_SUSFS
+#include <linux/susfs_def.h>
+#endif
 
 static DEFINE_SPINLOCK(tracepoint_reg_lock);
 static bool ksu_only_listener;
@@ -54,10 +57,14 @@ void ksu_set_only_listener_locked(bool only_listener)
 
 void ksu_mark_task(struct task_struct *t, bool mark)
 {
-    if (mark)
+    if (mark) {
         set_tsk_thread_flag(t, TIF_KSU_SYSCALL_TRACEPOINT_REDIRECT);
-    else
+#ifdef CONFIG_KSU_SUSFS
+        clear_tsk_thread_flag(t, TIF_PROC_NO_SU);
+#endif
+    } else {
         clear_tsk_thread_flag(t, TIF_KSU_SYSCALL_TRACEPOINT_REDIRECT);
+    }
 
     if (READ_ONCE(ksu_only_listener))
         set_syscall_tracepoint(t, mark);
