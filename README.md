@@ -88,10 +88,7 @@ kernel extension center, without a pile of companion apps.
     - **Stealth mode** (`ksud stealth enable/disable` and a manager toggle) hides
       KoSU's presence from detection apps — process name, package, zygote and
       mount-visible footprints all go quiet.
-    - **Private paths** (`ksud private-paths enable/disable` and a Settings
       toggle, **OFF** by default) switches between standard paths
-      (`/data/adb/{ksud,ksu,modules,modules_update}`) and private paths
-      (`/data/adb/{.ko,ko,pmods,pmods_update}`), migrating data and modules
       bidirectionally and syncing kernel path redirection without a reboot.
 15. Module convenience: batch install, disable-all / uninstall-all, per-module
     action scripts, backup/restore of module state, and hot install so modules
