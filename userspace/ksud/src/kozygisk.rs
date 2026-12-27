@@ -282,13 +282,7 @@ fn staged_processes(prefix: &str) -> Vec<(i32, String)> {
     found
 }
 
-fn is_monitor_pid(pid: i32) -> bool {
-    if fs::read(format!("/proc/{pid}/cmdline"))
-        .is_ok_and(|bytes| bytes.split(|b| *b == 0).any(|arg| arg == b"monitor"))
-    {
-        return true;
-    }
-    // kozygiskd wipes argv/cmdline after startup; identify the monitor by its lock fd.
+fn has_open_lock_file(pid: i32, names: &[&str]) -> bool {
     let Ok(entries) = fs::read_dir(format!("/proc/{pid}/fd")) else {
         return false;
     };
@@ -297,9 +291,19 @@ fn is_monitor_pid(pid: i32) -> bool {
             target
                 .file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| name == "init_monitor.lock")
+                .is_some_and(|name| names.contains(&name))
         })
     })
+}
+
+fn is_monitor_pid(pid: i32) -> bool {
+    if fs::read(format!("/proc/{pid}/cmdline"))
+        .is_ok_and(|bytes| bytes.split(|b| *b == 0).any(|arg| arg == b"monitor"))
+    {
+        return true;
+    }
+    // kozygiskd wipes argv/cmdline after startup; identify the monitor by its lock fd.
+    has_open_lock_file(pid, &["init_monitor.lock"])
 }
 
 /// Our monitor, with the pid and name the app shows.
@@ -313,15 +317,17 @@ pub fn monitor_process() -> Option<(i32, String)> {
 /// Our daemons, one per injected ABI.
 ///
 /// A module companion is this same binary re-executed as `kozygiskd-<module>`
-/// (Zygisk Next: `kozygiskd-zn-companion`), so its executable still lives in the
-/// staging directory and the path alone would report every loaded module as one more
-/// daemon. Its `argv[0]` is what tells it apart.
+/// (Zygisk Next: `kozygiskd-zn-companion`), and both daemons and companions wipe
+/// `/proc/<pid>/cmdline` after startup. Real ABI daemons hold `daemon64.lock` or
+/// `daemon32.lock` (opened with `O_CLOEXEC`), whereas companions do not.
 pub fn daemon_processes() -> Vec<(i32, String)> {
     staged_processes("kozygiskd")
         .into_iter()
         .filter(|(pid, _)| {
             !is_monitor_pid(*pid)
-                && read_process(*pid).is_none_or(|process| companion_name(&process.argv0).is_none())
+                && (has_open_lock_file(*pid, &["daemon64.lock", "daemon32.lock"])
+                    || read_process(*pid)
+                        .is_some_and(|process| companion_name(&process.argv0).is_none()))
         })
         .collect()
 }

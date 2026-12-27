@@ -8,6 +8,7 @@ use extattr::{Flags as XattrFlags, lsetxattr};
 
 pub const SYSTEM_CON: &str = "u:object_r:system_file:s0";
 pub const KSU_CON: &str = "u:object_r:ko_file:s0";
+pub const ADB_CON: &str = "u:object_r:adb_data_file:s0";
 pub const UNLABEL_CON: &str = "u:object_r:unlabeled:s0";
 
 const SELINUX_XATTR: &str = "security.selinux";
@@ -50,7 +51,7 @@ fn restore_syscon_if_unlabeled<P: AsRef<Path>>(dir: P) -> Result<()> {
     for dir_entry in WalkDir::new(dir).parallelism(Serial) {
         if let Some(path) = dir_entry.ok().map(|dir_entry| dir_entry.path())
             && let anyhow::Result::Ok(con) = lgetfilecon(&path)
-            && (con == UNLABEL_CON || con.is_empty())
+            && (con == UNLABEL_CON || con == ADB_CON || con.is_empty())
         {
             lsetfilecon(&path, SYSTEM_CON)?;
         }
