@@ -13,7 +13,7 @@
 //!   processes; it has to stay in sync with KoZygisk's `workDirectory`. The
 //!   monitor keeps its live status in the `module.prop` here.
 //!
-//! Nothing here is ever installed under `/data/adb/pmods`: the built-in stays
+//! Nothing here is ever installed under `/data/adb/modules`: the built-in stays
 //! embedded in ksud and lives only in the two directories above, so it cannot be
 //! disabled, updated or removed like a module. If a standalone provider module is
 //! installed, its own directory is left untouched and the built-in steps aside.
@@ -499,7 +499,7 @@ fn zn_module_state(id: &str) -> String {
     let Ok(content) = fs::read_to_string(state_file) else {
         return "unknown".to_owned();
     };
-    let prefix = format!("/data/adb/pmods/{id}/");
+    let prefix = format!("/data/adb/modules/{id}/");
     let mut failed = false;
     for line in content.lines() {
         let Some((state, lib)) = line.split_once(' ') else {
@@ -575,7 +575,7 @@ fn is_companion(process: &ProcessEntry, id: &str) -> bool {
         return process
             .argv
             .get(1)
-            .is_some_and(|lib| lib.starts_with(&format!("/data/adb/pmods/{id}/")));
+            .is_some_and(|lib| lib.starts_with(&format!("/data/adb/modules/{id}/")));
     }
     name == id
 }
