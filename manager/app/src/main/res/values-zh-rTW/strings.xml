@@ -429,11 +429,11 @@
     <string name="allowlist_restore_success">還原成功,重啟生效</string>
     <string name="allowlist_restore_failed">還原失敗</string>
     <string name="modules_backup_title">備份模組</string>
-    <string name="modules_backup_summary_tar">將 /data/adb/modules 匯出為 tar 檔案</string>
+    <string name="modules_backup_summary_tar">將 /data/adb/pmods 匯出為 tar 檔案</string>
     <string name="modules_backup_success">模組備份成功</string>
     <string name="modules_backup_failed">模組備份失敗</string>
     <string name="modules_restore_title">還原模組</string>
-    <string name="modules_restore_summary_tar">將模組匯入 /data/adb/modules_update（重新啟動後生效）</string>
+    <string name="modules_restore_summary_tar">將模組匯入 /data/adb/pmods_update（重新啟動後生效）</string>
     <string name="modules_restore_success">模組還原成功</string>
     <string name="modules_restore_failed">模組還原失敗</string>
     <string name="allowlist_tar_backup_title">備份允許清單 (tar)</string>
@@ -908,7 +908,7 @@
     <string name="version_spoof_section_info">相容性與編譯資訊</string>
     <string name="version_spoof_section_fields">對外回報的版本</string>
     <string name="version_spoof_section_recovery">警告設定與還原</string>
-    <string name="version_spoof_recovery">還原核心原始版本：使用 Root 權限刪除 /data/adb/ksu/.version_spoof_config，然後重新開機。\n\n重新顯示警告：使用 Root 權限刪除 /data/adb/ksu/.version_spoof_warning_hidden，然後重新啟動管理器或裝置。刪除此檔案不會清除自訂版本。若管理器無法開啟，請使用其他可用的 Root 或 Recovery 環境操作。</string>
+    <string name="version_spoof_recovery">還原核心原始版本：使用 Root 權限刪除 /data/adb/ko/.version_spoof_config，然後重新開機。\n\n重新顯示警告：使用 Root 權限刪除 /data/adb/ko/.version_spoof_warning_hidden，然後重新啟動管理器或裝置。刪除此檔案不會清除自訂版本。若管理器無法開啟，請使用其他可用的 Root 或 Recovery 環境操作。</string>
 
     <!-- 核心模組黑名單（block_modules=）頁面 -->
     <string name="kernel_modules_title">核心模組黑名單</string>

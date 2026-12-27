@@ -1,6 +1,6 @@
 //! SuSFS Manager module installer.
 //!
-//! Generates a Magisk-style module (`/data/adb/modules/susfs_manager`)
+//! Generates a Magisk-style module (`/data/adb/pmods/susfs_manager`)
 //! that, once installed, runs four shell scripts at the appropriate
 //! boot stages (`service.sh` / `post-fs-data.sh` / `post-mount.sh` /
 //! `boot-completed.sh`) to configure SuSFS on next boot.

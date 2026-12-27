@@ -88,7 +88,7 @@ fun moduleInfoRows(
         add("changelog", R.string.module_info_changelog, changelog)
     }
 
-    add("directory", R.string.module_info_directory, "/data/adb/modules/${module.id}", monospace = true)
+    add("directory", R.string.module_info_directory, "/data/adb/pmods/${module.id}", monospace = true)
     add("banner", R.string.module_info_banner_path, module.bannerPath.orEmpty(), monospace = true)
 
     return rows

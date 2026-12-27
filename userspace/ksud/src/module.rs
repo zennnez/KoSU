@@ -294,7 +294,7 @@ pub fn exec_script_with<T: AsRef<Path>>(
     info!("exec {}", path.as_ref().display());
 
     let is_module_script = path.as_ref().starts_with(defs::MODULE_DIR);
-    // Extract module_id from path if it matches /data/adb/modules/{id}/...
+    // Extract module_id from path if it matches /data/adb/pmods/{id}/...
     let module_id = if is_module_script {
         path.as_ref()
             .strip_prefix(defs::MODULE_DIR)
@@ -431,7 +431,7 @@ pub fn load_text<P: AsRef<Path>>(filename: P) -> std::io::Result<String> {
 
 #[cfg(all(target_os = "android", target_arch = "aarch64"))]
 pub fn load_all_lua_modules(lua: &Lua) -> LuaResult<()> {
-    let modules_dir = Path::new("/data/adb/modules");
+    let modules_dir = Path::new("/data/adb/pmods");
 
     let modules: Table = if let Ok(t) = lua.globals().get("modules") {
         t
@@ -1061,7 +1061,7 @@ pub fn run_action(id: &str) -> Result<()> {
     validate_module_id(id)?;
     ksucalls::ensure_uapi_version_matched()?;
 
-    let action_script_path = format!("/data/adb/modules/{id}/action.sh");
+    let action_script_path = format!("/data/adb/pmods/{id}/action.sh");
     #[cfg(all(target_os = "android", target_arch = "aarch64"))]
     {
         if Path::new(&action_script_path).exists() {

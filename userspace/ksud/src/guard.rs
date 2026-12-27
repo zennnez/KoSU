@@ -52,12 +52,12 @@ const MAX_FINDINGS: usize = 200;
 const MAX_EVIDENCE_CHARS: usize = 160;
 
 /// Roots whose recursive deletion or overwrite is never a normal module action.
-/// A module's own `/data/adb/modules/<id>` tree is intentionally absent: it must
+/// A module's own `/data/adb/pmods/<id>` tree is intentionally absent: it must
 /// stay free to clean itself (the OriginGuard false positive).
 const PROTECTED_PATHS: [&str; 12] = [
-    "/data/adb/modules",
-    "/data/adb/modules_update",
-    "/data/adb/ksu",
+    "/data/adb/pmods",
+    "/data/adb/pmods_update",
+    "/data/adb/ko",
     "/data/adb/post-fs-data.d",
     "/data/adb/service.d",
     "/data/system",
@@ -316,7 +316,7 @@ fn is_protected_path(path: &str) -> bool {
         }
         // A module is allowed to clean its own tree. Only wiping the whole
         // modules directory (exactly the root, usually via `/*`) is destructive.
-        if *root == "/data/adb/modules" || *root == "/data/adb/modules_update" {
+        if *root == "/data/adb/pmods" || *root == "/data/adb/pmods_update" {
             return false;
         }
         path.strip_prefix(*root)
@@ -842,13 +842,13 @@ mod tests {
         assert!(!deletes_protected_path("rm -rf \"$persist_dir/logs/*\""));
         assert!(!deletes_protected_path("rm -rf \"$MODPATH/system\""));
         assert!(!deletes_protected_path(
-            "rm -rf /data/adb/modules/my_module/system"
+            "rm -rf /data/adb/pmods/my_module/system"
         ));
     }
 
     #[test]
     fn destructive_system_deletes_are_blocked() {
-        assert!(deletes_protected_path("rm -rf /data/adb/modules"));
+        assert!(deletes_protected_path("rm -rf /data/adb/pmods"));
         assert!(deletes_protected_path("rm -rf /system/*"));
         assert!(deletes_protected_path("busybox rm -rf /metadata/"));
         assert!(deletes_protected_path("/system/bin/rm -rf /vendor"));
@@ -874,7 +874,7 @@ mod tests {
 
     #[test]
     fn structural_rules_carry_their_ids() {
-        let (id, severity, _) = classify_line("rm -rf /data/adb/modules").expect("finding");
+        let (id, severity, _) = classify_line("rm -rf /data/adb/pmods").expect("finding");
         assert_eq!(id, "KG-FS-001");
         assert_eq!(severity, Severity::Extreme);
 

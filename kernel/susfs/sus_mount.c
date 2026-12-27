@@ -54,11 +54,11 @@
  *
  * A mount is recognised by either of:
  *   - mnt_devname contains "/data/adb/" (KSU/module bind mounts, whose source is
- *     the file under /data/adb/modules/...);
+ *     the file under /data/adb/pmods/...);
  *   - the mount POINT - d_path() of {mnt, mnt_root}, i.e. the same path
  *     show_mountinfo() prints - is under /data/adb (catches meta-overlayfs, whose
  *     source is a loop device: "/dev/block/loop48
- *     /data/adb/modules/meta-overlayfs/mnt ext4 rw,...").
+ *     /data/adb/pmods/meta-overlayfs/mnt ext4 rw,...").
  * Marked ids are never restored on disable, matching upstream, where an id is
  * assigned once at mount time and stays for the mount's lifetime.
  *
@@ -67,7 +67,7 @@
  * KernelSU mounts module content into the ZYGOTE's mount namespace, because that
  * is the namespace every app is forked into.  The same filesystem is therefore a
  * different mount OBJECT there, with an id of its own - measured on this device:
- * /data/adb/modules/meta-overlayfs/mnt is id 2000000000 in the init namespace and
+ * /data/adb/pmods/meta-overlayfs/mnt is id 2000000000 in the init namespace and
  * id 1111 in the zygote's.  Marking is what creates the big id, so it could only
  * cover the namespaces that existed when it ran; the id test alone then hid the
  * line in one view and left it in the app's own mount table - the one a checker
@@ -739,7 +739,7 @@ static int sus_mount_newmnt_entry(struct kretprobe_instance *ri, struct pt_regs 
 /* The scan's rule, verbatim: a devname anchored at /data/adb, or a mountpoint under
  * /data/adb.  @buf is the caller's, small on purpose - this runs from a kretprobe
  * handler, where a PATH_MAX stack buffer would be a stack overflow waiting to happen,
- * and the mountpoints this rule accepts are short (/data/adb/modules/<name>/mnt). */
+ * and the mountpoints this rule accepts are short (/data/adb/pmods/<name>/mnt). */
 static bool sus_mount_should_record(struct mount *r, char *buf, int buflen, char **why)
 {
     struct sus_mount_view view;

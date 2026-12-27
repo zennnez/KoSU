@@ -622,11 +622,11 @@
     <string name="allowlist_restore_success">Restoration successful. Changes will take effect after restart</string>
     <string name="allowlist_restore_failed">Restore failed</string>
     <string name="modules_backup_title">Backup modules</string>
-    <string name="modules_backup_summary_tar">Export /data/adb/modules as a tar archive</string>
+    <string name="modules_backup_summary_tar">Export /data/adb/pmods as a tar archive</string>
     <string name="modules_backup_success">Modules backup succeeded</string>
     <string name="modules_backup_failed">Modules backup failed</string>
     <string name="modules_restore_title">Restore modules</string>
-    <string name="modules_restore_summary_tar">Import modules into /data/adb/modules_update (active after reboot)</string>
+    <string name="modules_restore_summary_tar">Import modules into /data/adb/pmods_update (active after reboot)</string>
     <string name="modules_restore_success">Modules restore succeeded</string>
     <string name="modules_restore_failed">Modules restore failed</string>
     <string name="allowlist_tar_backup_title">Backup allowlist (tar)</string>
@@ -1653,7 +1653,7 @@
     <string name="version_spoof_section_info">Compatibility and build information</string>
     <string name="version_spoof_section_fields">Reported versions</string>
     <string name="version_spoof_section_recovery">Warning preferences and recovery</string>
-    <string name="version_spoof_recovery">Restore kernel versions: delete /data/adb/ksu/.version_spoof_config as root, then reboot the device.\n\nShow warnings again: delete /data/adb/ksu/.version_spoof_warning_hidden as root, then restart Manager or reboot. Removing this file does not reset version overrides. If Manager cannot open, use another available root or recovery environment.</string>
+    <string name="version_spoof_recovery">Restore kernel versions: delete /data/adb/ko/.version_spoof_config as root, then reboot the device.\n\nShow warnings again: delete /data/adb/ko/.version_spoof_warning_hidden as root, then restart Manager or reboot. Removing this file does not reset version overrides. If Manager cannot open, use another available root or recovery environment.</string>
     <!-- Kernel module blacklist (block_modules=) page. The page reads the
          kernel core_param and the module tables; it never changes them. -->
     <string name="kernel_modules_title">Kernel module blacklist</string>

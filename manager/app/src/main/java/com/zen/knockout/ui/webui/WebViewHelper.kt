@@ -90,7 +90,7 @@ internal suspend fun prepareWebView(
             }
 
             moduleName = moduleInfo.name
-            modDir = "/data/adb/modules/${moduleId}"
+            modDir = "/data/adb/pmods/${moduleId}"
         }
 
         webUIState.moduleName = moduleName

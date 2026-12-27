@@ -57,7 +57,7 @@ private suspend fun copyAllowlistToFile(targetFile: File): Boolean = withContext
     runCatching {
         targetFile.parentFile?.mkdirs()
         val result = Shell.cmd(
-            "cp /data/adb/ksu/.allowlist \"${targetFile.absolutePath}\"",
+            "cp /data/adb/ko/.allowlist \"${targetFile.absolutePath}\"",
             "chmod 0644 \"${targetFile.absolutePath}\""
         ).exec()
         result.isSuccess
@@ -68,8 +68,8 @@ private suspend fun copyFileToAllowlist(sourceFile: File): Boolean = withContext
     if (!sourceFile.exists()) return@withContext false
     runCatching {
         val result = Shell.cmd(
-            "cp \"${sourceFile.absolutePath}\" /data/adb/ksu/.allowlist",
-            "chmod 0644 /data/adb/ksu/.allowlist"
+            "cp \"${sourceFile.absolutePath}\" /data/adb/ko/.allowlist",
+            "chmod 0644 /data/adb/ko/.allowlist"
         ).exec()
         result.isSuccess
     }.getOrDefault(false)
@@ -199,7 +199,7 @@ suspend fun readCurrentCpuIdentity(): CpuInfo? = withContext(Dispatchers.IO) {
     }.getOrNull()
 }
 
-private const val BUSYBOX = "/data/adb/ksu/bin/busybox"
+private const val BUSYBOX = "/data/adb/ko/bin/busybox"
 
 private fun backupTimestamp(): String =
     java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault())
@@ -218,16 +218,16 @@ private fun shellOk(cmd: String): Boolean =
     runCatching { Shell.cmd(cmd).exec().isSuccess }.getOrDefault(false)
 
 /**
- * Back up /data/adb/modules as a tar archive, streamed to [destUri].
+ * Back up /data/adb/pmods as a tar archive, streamed to [destUri].
  * Skips when the modules directory is empty.
  */
 suspend fun backupModulesToUri(context: Context, destUri: android.net.Uri): Boolean =
     withContext(Dispatchers.IO) {
-        val modulesDir = java.io.File("/data/adb/modules")
+        val modulesDir = java.io.File("/data/adb/pmods")
         if (modulesDir.listFiles()?.isEmpty() != false) return@withContext false
 
         val tmpPath = "${context.cacheDir}/modules_backup_${backupTimestamp()}.tar"
-        val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/modules \$(ls /data/adb/modules)"
+        val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/pmods \$(ls /data/adb/pmods)"
         if (!shellOk(tarCmd)) return@withContext false
 
         return@withContext try {
@@ -245,15 +245,15 @@ suspend fun backupModulesToUri(context: Context, destUri: android.net.Uri): Bool
     }
 
 /**
- * Back up /data/adb/ksu/.allowlist as a tar archive, streamed to [destUri].
+ * Back up /data/adb/ko/.allowlist as a tar archive, streamed to [destUri].
  */
 suspend fun backupAllowlistToUriTar(context: Context, destUri: android.net.Uri): Boolean =
     withContext(Dispatchers.IO) {
-        val allowlist = java.io.File("/data/adb/ksu/.allowlist")
+        val allowlist = java.io.File("/data/adb/ko/.allowlist")
         if (!allowlist.exists()) return@withContext false
 
         val tmpPath = "${context.cacheDir}/allowlist_backup_${backupTimestamp()}.tar"
-        val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/ksu .allowlist"
+        val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/ko .allowlist"
         if (!shellOk(tarCmd)) return@withContext false
 
         return@withContext try {
@@ -271,7 +271,7 @@ suspend fun backupAllowlistToUriTar(context: Context, destUri: android.net.Uri):
     }
 
 /**
- * Restore modules from a tar [srcUri] into /data/adb/modules_update (takes effect on reboot).
+ * Restore modules from a tar [srcUri] into /data/adb/pmods_update (takes effect on reboot).
  */
 suspend fun restoreModulesFromUri(context: Context, srcUri: android.net.Uri): Boolean =
     withContext(Dispatchers.IO) {
@@ -286,7 +286,7 @@ suspend fun restoreModulesFromUri(context: Context, srcUri: android.net.Uri): Bo
             return@withContext false
         }
 
-        val extractCmd = "mkdir -p '/data/adb/modules_update' && $BUSYBOX tar -xpf '$tmpPath' -C /data/adb/modules_update"
+        val extractCmd = "mkdir -p '/data/adb/pmods_update' && $BUSYBOX tar -xpf '$tmpPath' -C /data/adb/pmods_update"
         val result = shellOk(extractCmd)
 
         java.io.File(tmpPath).delete()
@@ -294,7 +294,7 @@ suspend fun restoreModulesFromUri(context: Context, srcUri: android.net.Uri): Bo
     }
 
 /**
- * Restore allowlist from a tar [srcUri] into /data/adb/ksu.
+ * Restore allowlist from a tar [srcUri] into /data/adb/ko.
  */
 suspend fun restoreAllowlistFromUriTar(context: Context, srcUri: android.net.Uri): Boolean =
     withContext(Dispatchers.IO) {
@@ -309,7 +309,7 @@ suspend fun restoreAllowlistFromUriTar(context: Context, srcUri: android.net.Uri
             return@withContext false
         }
 
-        val extractCmd = "$BUSYBOX tar -xpf '$tmpPath' -C /data/adb/ksu"
+        val extractCmd = "$BUSYBOX tar -xpf '$tmpPath' -C /data/adb/ko"
         val result = shellOk(extractCmd)
 
         java.io.File(tmpPath).delete()

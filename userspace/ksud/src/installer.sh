@@ -86,7 +86,7 @@ print_title() {
 }
 
 check_sepolicy() {
-    /data/adb/ksud sepolicy check "$1"
+    /data/adb/.ko sepolicy check "$1"
     return $?
 }
 
@@ -281,7 +281,7 @@ check_managed_features() {
     [ -z "$feature" ] && continue
 
     # Check feature status using ksud
-    local status=$(/data/adb/ksud feature check "$feature" 2>/dev/null)
+    local status=$(/data/adb/.ko feature check "$feature" 2>/dev/null)
 
     case "$status" in
       "unsupported")
@@ -439,7 +439,7 @@ install_module() {
 
     # Expose built-in KoZygisk during customize.sh for modules (e.g. PlayIntegrityFix)
     # that check /data/adb/modules/zygisksu or ZYGISK_ENABLED=1.
-    if [ -f /data/adb/ksu/.dzg ]; then
+    if [ -f /data/adb/ko/.dzg ]; then
       export ZYGISK_ENABLED=1
       if [ ! -d /data/adb/modules/zygisksu ]; then
         [ ! -d /data/adb/modules ] && _KOSU_MODS_CREATED=1

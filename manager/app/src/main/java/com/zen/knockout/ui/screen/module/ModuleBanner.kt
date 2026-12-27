@@ -37,8 +37,8 @@ import androidx.core.graphics.scale
 
 private const val TAG = "ModuleBanner"
 
-private const val MODULE_DIR = "/data/adb/modules/"
-private const val MODULE_UPDATE_DIR = "/data/adb/modules_update/"
+private const val MODULE_DIR = "/data/adb/pmods/"
+private const val MODULE_UPDATE_DIR = "/data/adb/pmods_update/"
 private const val MAX_BANNER_BYTES = 4L * 1024 * 1024
 private const val BANNER_DECODE_PX = 720
 private val bannerCache = LruCache<String, ImageBitmap>(32)
@@ -122,7 +122,7 @@ private const val CUSTOM_BANNER_PREFIX = "banner_custom"
 private const val BANNER_BACKUP_FILE = ".sukisu_banner_backup"
 private const val MAX_SOURCE_BYTES = 32L * 1024 * 1024
 private const val MAX_BANNER_DIMENSION = 2048
-private val MODULE_ROOTS = listOf("/data/adb/modules", "/data/adb/modules_update")
+private val MODULE_ROOTS = listOf("/data/adb/pmods", "/data/adb/pmods_update")
 
 /**
  * Writes a user-picked banner back into the module itself: the image becomes

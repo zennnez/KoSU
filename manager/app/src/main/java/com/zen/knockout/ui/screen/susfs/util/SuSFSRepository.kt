@@ -193,7 +193,7 @@ object SuSFSRepository {
             return false
         }
 
-        // Make sure /data/adb/ksu exists and the perms are sane.
+        // Make sure /data/adb/ko exists and the perms are sane.
         shell.newJob()
             .add("mkdir -p '$targetDir' && chmod 755 '$targetDir'")
             .exec()
