@@ -18,7 +18,21 @@ fn kozygisk_step(step: &str, action: impl FnOnce() -> Result<()>) {
     }
 }
 
+/// Atomically claim a boot stage in `/dev` (volatile tmpfs) so invoking both
+/// `/data/adb/.ko` and `/data/adb/ksud` in init.rc never runs a stage twice.
+fn claim_boot_stage(stage: &str) -> bool {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(format!("/dev/.ko_stage_{stage}_done"))
+        .is_ok()
+}
+
 pub fn on_post_fs_data() -> Result<()> {
+    if !claim_boot_stage("post_fs_data") {
+        info!("on_post_fs_data already claimed, skipping");
+        return Ok(());
+    }
     if let Err(e) = ksucalls::ensure_uapi_version_matched() {
         error!("{e:#}, skip on_post_fs_data");
         return Ok(());
@@ -231,6 +245,10 @@ pub fn run_stage(stage: &str, wait: ScriptWait) {
 }
 
 pub fn on_services() {
+    if !claim_boot_stage("services") {
+        info!("on_services already claimed, skipping");
+        return;
+    }
     if let Err(e) = ksucalls::ensure_uapi_version_matched() {
         error!("{e:#}, skip on_services");
         return;
@@ -257,6 +275,10 @@ pub fn on_services() {
 }
 
 pub fn on_boot_completed() {
+    if !claim_boot_stage("boot_completed") {
+        info!("on_boot_completed already claimed, skipping");
+        return;
+    }
     if let Err(e) = ksucalls::ensure_uapi_version_matched() {
         error!("{e:#}, skip on_boot_completed");
         return;
