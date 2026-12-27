@@ -32,18 +32,35 @@
 #define SU_PATH "/system/bin/su"
 #define SH_PATH "/system/bin/sh"
 
+#ifdef CONFIG_KSU_SUSFS
+DEFINE_STATIC_KEY_TRUE(ksu_su_compat_enabled);
+#define ksu_su_compat_is_enabled() static_branch_likely(&ksu_su_compat_enabled)
+#else
 bool ksu_su_compat_enabled __read_mostly = true;
+#define ksu_su_compat_is_enabled() (ksu_su_compat_enabled)
+#endif
 
 static int su_compat_feature_get(u64 *value)
 {
+#ifdef CONFIG_KSU_SUSFS
+    *value = static_key_enabled(&ksu_su_compat_enabled) ? 1 : 0;
+#else
     *value = ksu_su_compat_enabled ? 1 : 0;
+#endif
     return 0;
 }
 
 static int su_compat_feature_set(u64 value)
 {
     bool enable = value != 0;
+#ifdef CONFIG_KSU_SUSFS
+    if (enable)
+        static_key_enable(&ksu_su_compat_enabled.key);
+    else
+        static_key_disable(&ksu_su_compat_enabled.key);
+#else
     ksu_su_compat_enabled = enable;
+#endif
     pr_info("su_compat: set to %d\n", enable);
     return 0;
 }
@@ -87,13 +104,13 @@ static bool is_ksud_exists()
 {
     struct path path;
 
-    if (kern_path(KSUD_PATH, 0, &path) < 0) {
+    if (kern_path(KSUD_PATH, 0, &path) < 0)
         return false;
-    }
     path_put(&path);
     return true;
 }
 
+#ifdef CONFIG_KSU_TRACEPOINT_HOOK
 long ksu_handle_faccessat_sucompat(int orig_nr, struct pt_regs *regs)
 {
     const char __user **filename_user, *orig_filename;
@@ -273,8 +290,10 @@ long ksu_handle_execveat_sucompat(const char __user **filename_user, int orig_nr
     return ksu_handle_execve_sucompat_common(filename_user, (const char __user *const __user *)PT_REGS_PARM3(regs),
                                              PT_REGS_SYSCALL_PARM4(regs), true, orig_nr, regs);
 }
+#endif // CONFIG_KSU_TRACEPOINT_HOOK
 
 #ifndef CONFIG_KSU_TRACEPOINT_HOOK
+#ifdef CONFIG_KSU_MANUAL_HOOK
 /*
  * Manual hook entry points.  These are called from the patched kernel source
  * (see tools/manual_hook_check.mk and docs/old-kernels.md).
@@ -284,7 +303,7 @@ int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode,
     char path[sizeof(su_path) + 1] = { 0 };
     const struct cred *old_cred;
 
-    if (!ksu_su_compat_enabled)
+    if (!ksu_su_compat_is_enabled())
         return 0;
 
     if (!ksu_is_allow_uid_for_current(current_uid().val))
@@ -314,7 +333,7 @@ int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags)
     char path[sizeof(su_path) + 1] = { 0 };
     const struct cred *old_cred;
 
-    if (!ksu_su_compat_enabled)
+    if (!ksu_su_compat_is_enabled())
         return 0;
 
     if (!ksu_is_allow_uid_for_current(current_uid().val))
@@ -338,53 +357,139 @@ int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags)
 
     return 0;
 }
-
-int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)
+#else
+int ksu_handle_faccessat(int *dfd, struct filename **filename, int *mode, int *__unused_flags)
 {
-    struct filename *filename;
-    struct user_arg_ptr uargv = { .ptr.native = (const char __user *const __user *)argv };
     const struct cred *old_cred;
 
-    if (!filename_ptr)
-        return 0;
-
-    filename = *filename_ptr;
-    if (IS_ERR_OR_NULL(filename) || !filename->name)
-        return 0;
-
-    // Only the plain execve()/execveat(AT_FDCWD, ..., 0) case is redirected.
-    if (fd && *fd != AT_FDCWD)
-        return 0;
-    if (flags && *flags != 0)
-        return 0;
-
-    // Keep the existing ksud/init/zygote bookkeeping.
-    ksu_handle_execveat_ksud(filename->name, &uargv);
-
-    if (!ksu_su_compat_enabled)
+    if (!ksu_su_compat_is_enabled())
         return 0;
 
     if (!ksu_is_allow_uid_for_current(current_uid().val))
         return 0;
 
-    if (likely(memcmp(filename->name, su_path, sizeof(su_path))))
+    if (unlikely(!filename || IS_ERR_OR_NULL(*filename) || (*filename)->name == NULL))
         return 0;
+
+    if (likely(memcmp((*filename)->name, su_path, sizeof(su_path))))
+        return 0;
+
+    old_cred = override_creds(ksu_cred);
+    if (is_ksud_exists()) {
+        pr_info("ksu_handle_faccessat: su->sh!\n");
+        memcpy((void *)((*filename)->name), SH_PATH, sizeof(SH_PATH));
+    }
+    revert_creds(old_cred);
+    return 0;
+}
+
+int ksu_handle_stat(int *dfd, struct filename **filename, int *flags)
+{
+    const struct cred *old_cred;
+
+    if (!ksu_su_compat_is_enabled())
+        return 0;
+
+    if (!ksu_is_allow_uid_for_current(current_uid().val))
+        return 0;
+
+    if (unlikely(!filename || IS_ERR_OR_NULL(*filename) || (*filename)->name == NULL))
+        return 0;
+
+    if (likely(memcmp((*filename)->name, su_path, sizeof(su_path))))
+        return 0;
+
+    old_cred = override_creds(ksu_cred);
+    if (is_ksud_exists()) {
+        pr_info("ksu_handle_stat: su->sh!\n");
+        memcpy((void *)((*filename)->name), SH_PATH, sizeof(SH_PATH));
+    }
+    revert_creds(old_cred);
+    return 0;
+}
+
+int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr,
+                                      void *argv_user, void *envp_user,
+                                      int *flags, int *retval)
+{
+    if (retval && *retval >= 0) {
+        (void)ksu_install_su_fd();
+    }
+    return 0;
+}
+#endif // CONFIG_KSU_MANUAL_HOOK
+
+int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr, void *argv_user, void *envp_user, int *flags)
+{
+    struct filename *filename;
+    const struct cred *old_cred;
+
+    if (!ksu_su_compat_is_enabled())
+        return -EINVAL;
+
+    if (!filename_ptr)
+        return -EINVAL;
+
+    filename = *filename_ptr;
+    if (IS_ERR_OR_NULL(filename) || !filename->name)
+        return -EINVAL;
+
+    if (fd && *fd != AT_FDCWD)
+        return -EINVAL;
+    if (flags && *flags != 0)
+        return -EINVAL;
+
+    if (!ksu_is_allow_uid_for_current(current_uid().val))
+        return -EINVAL;
+
+    if (likely(memcmp(filename->name, su_path, sizeof(su_path))))
+        return -EINVAL;
 
     old_cred = override_creds(ksu_cred);
     if (!is_ksud_exists()) {
         pr_info("no ksud found, don't process execve for su!\n");
         revert_creds(old_cred);
-        return 0;
+        return -EINVAL;
     }
     revert_creds(old_cred);
 
     pr_info("do_execveat_common su found\n");
 
     escape_with_root_profile();
-    // KSUD_PATH and SU_PATH have the same length, so this stays in place.
     memcpy((void *)filename->name, KSUD_PATH, sizeof(KSUD_PATH));
 
     return 0;
+}
+
+int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, void *envp, int *flags)
+{
+    struct filename *filename;
+
+    if (!filename_ptr)
+        return -EINVAL;
+
+    filename = *filename_ptr;
+    if (IS_ERR_OR_NULL(filename) || !filename->name)
+        return -EINVAL;
+
+    // Only the plain execve()/execveat(AT_FDCWD, ..., 0) case is redirected.
+    if (fd && *fd != AT_FDCWD)
+        return -EINVAL;
+    if (flags && *flags != 0)
+        return -EINVAL;
+
+    // Keep the existing ksud/init/zygote bookkeeping.
+#ifdef CONFIG_KSU_SUSFS
+    if (argv)
+        ksu_handle_execveat_ksud(filename->name, (struct user_arg_ptr *)argv);
+#else
+    {
+        struct user_arg_ptr uargv = { .ptr.native = (const char __user *const __user *)argv };
+        ksu_handle_execveat_ksud(filename->name, &uargv);
+    }
+#endif
+
+    return ksu_handle_execveat_sucompat(fd, filename_ptr, argv, envp, flags);
 }
 
 void ksu_stop_ksud_execve_hook(void)
