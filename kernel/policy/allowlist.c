@@ -23,7 +23,6 @@
 #include "runtime/ksud_boot.h"
 #include "selinux/selinux.h"
 #include "policy/allowlist.h"
-#include "policy/feature.h"
 #include "manager/manager_identity.h"
 #include "infra/su_mount_ns.h"
 #include "feature/shell_su_adb_only.h"
@@ -71,9 +70,7 @@ struct perm_data {
 static DEFINE_HASHTABLE(allow_list, ALLOW_LIST_BITS);
 static u16 allow_list_count = 0;
 
-#define KERNEL_SU_ALLOWLIST_STD "/data/adb/ksu/.allowlist"
-#define KERNEL_SU_ALLOWLIST_PRIV "/data/adb/ko/.allowlist"
-#define ksu_allowlist_path() (ksu_is_private_paths_enabled() ? KERNEL_SU_ALLOWLIST_PRIV : KERNEL_SU_ALLOWLIST_STD)
+#define KERNEL_SU_ALLOWLIST "/data/adb/ko/.allowlist"
 
 void ksu_persistent_allow_list(void);
 
@@ -411,7 +408,7 @@ static void do_persistent_allow_list(struct callback_head *_cb)
     int i;
 
     const struct cred *saved = override_creds(ksu_cred);
-    struct file *fp = filp_open(ksu_allowlist_path(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    struct file *fp = filp_open(KERNEL_SU_ALLOWLIST, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (IS_ERR(fp)) {
         pr_err("save_allow_list create file failed: %ld\n", PTR_ERR(fp));
         goto out;
@@ -509,7 +506,7 @@ void ksu_load_allow_list()
     size_t app_profile_size;
 
     // load allowlist now!
-    fp = filp_open(ksu_allowlist_path(), O_RDONLY, 0);
+    fp = filp_open(KERNEL_SU_ALLOWLIST, O_RDONLY, 0);
     if (IS_ERR(fp)) {
         pr_err("load_allow_list open file failed: %ld\n", PTR_ERR(fp));
         return;

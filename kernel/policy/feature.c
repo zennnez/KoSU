@@ -1,14 +1,10 @@
 #include "policy/feature.h"
-#include "policy/allowlist.h"
 #include "klog.h" // IWYU pragma: keep
 
 #include <linux/bitmap.h>
-#include <linux/hardirq.h>
 #include <linux/kernel.h>
 #include <linux/moduleparam.h>
 #include <linux/mutex.h>
-#include <linux/namei.h>
-#include <linux/path.h>
 #include <linux/string.h>
 
 static const struct ksu_feature_handler *feature_handlers[KSU_FEATURE_MAX];
@@ -23,7 +19,6 @@ static const char *const feature_names[KSU_FEATURE_MAX] = {
     [KSU_FEATURE_SELINUX_HIDE] = "selinux_hide",
     [KSU_FEATURE_SHELL_SU_ADB_ONLY] = "shell_su_adb_only",
     [KSU_FEATURE_MOUNT_HIDE] = "mount_hide",
-    [KSU_FEATURE_PRIVATE_PATHS] = "private_paths",
     [KSU_FEATURE_AVC_SPOOF] = "avc_spoof",
 };
 
@@ -283,70 +278,6 @@ void ksu_feature_apply_forced(void)
     mutex_unlock(&feature_mutex);
 }
 
-// -1 = unprobed, 0 = standard paths (default), 1 = private paths
-static int ksu_private_paths_state = -1;
-
-bool ksu_is_private_paths_enabled(void)
-{
-    int state = READ_ONCE(ksu_private_paths_state);
-    struct path adb_path, flag_path;
-
-    if (likely(state >= 0)) {
-        return state == 1;
-    }
-
-    if (in_atomic()) {
-        return false;
-    }
-
-    if (kern_path("/data/adb", 0, &adb_path) == 0) {
-        path_put(&adb_path);
-        if (kern_path("/data/adb/.ko_private_paths", 0, &flag_path) == 0) {
-            path_put(&flag_path);
-            WRITE_ONCE(ksu_private_paths_state, 1);
-            return true;
-        }
-        /* Do not cache 0 here: early boot lookups before userdata/adb is ready
-         * would otherwise lock private_paths=0 and break /data/adb/ksud redirect. */
-    }
-
-    return false;
-}
-EXPORT_SYMBOL_GPL(ksu_is_private_paths_enabled);
-
-void ksu_set_private_paths_enabled(bool enabled)
-{
-    WRITE_ONCE(ksu_private_paths_state, enabled ? 1 : 0);
-}
-
-static int private_paths_feature_get(u64 *value)
-{
-    *value = ksu_is_private_paths_enabled() ? 1 : 0;
-    return 0;
-}
-
-static int private_paths_feature_set(u64 value)
-{
-    struct path dir_path;
-    bool enable = value != 0;
-    const char *target_dir = enable ? "/data/adb/ko" : "/data/adb/ksu";
-
-    ksu_set_private_paths_enabled(enable);
-    if (kern_path(target_dir, 0, &dir_path) == 0) {
-        path_put(&dir_path);
-        ksu_persistent_allow_list();
-    }
-    pr_info("feature: private_paths set to %d\n", enable ? 1 : 0);
-    return 0;
-}
-
-static const struct ksu_feature_handler private_paths_handler = {
-    .feature_id = KSU_FEATURE_PRIVATE_PATHS,
-    .name = "private_paths",
-    .get_handler = private_paths_feature_get,
-    .set_handler = private_paths_feature_set,
-};
-
 void __init ksu_feature_init(void)
 {
     int i;
@@ -355,18 +286,12 @@ void __init ksu_feature_init(void)
         feature_handlers[i] = NULL;
     }
 
-    if (ksu_register_feature_handler(&private_paths_handler)) {
-        pr_err("Failed to register private_paths feature handler\n");
-    }
-
     pr_info("feature: feature management initialized\n");
 }
 
 void __exit ksu_feature_exit(void)
 {
     int i;
-
-    ksu_unregister_feature_handler(KSU_FEATURE_PRIVATE_PATHS);
 
     mutex_lock(&feature_mutex);
 

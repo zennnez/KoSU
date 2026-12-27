@@ -24,7 +24,6 @@ import com.zen.knockout.ui.util.execKsud
 import com.zen.knockout.ui.util.getFeaturePersistValue
 import com.zen.knockout.ui.util.getFeatureValue
 import com.zen.knockout.ui.util.getFeatureStatus
-import com.zen.knockout.ui.util.isPrivatePathsEnabled as checkPrivatePathsEnabled
 import com.zen.knockout.ui.util.LocaleHelper
 import java.security.SecureRandom
 import kotlinx.serialization.json.Json
@@ -590,11 +589,6 @@ class SettingsRepositoryImpl : SettingsRepository {
     override fun stealthState(): Int = Natives.stealthState()
 
     override fun setStealthEnabled(enabled: Boolean): Boolean = Natives.stealthSet(enabled)
-
-    override fun isPrivatePathsEnabled(): Boolean = checkPrivatePathsEnabled()
-
-    override fun setPrivatePathsEnabled(enabled: Boolean): Boolean =
-        execKsud("private-paths ${if (enabled) "enable" else "disable"}", true)
 
     override suspend fun getSulogStatus(): String = getFeatureStatus("sulog")
 

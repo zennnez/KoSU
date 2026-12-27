@@ -18,14 +18,10 @@ use std::path::Path;
 
 const SUSFS_CONFIG_MAGIC: u32 = 0x5355_5346; // "SUSF"
 const SUSFS_CONFIG_VERSION: u32 = 1;
+pub const SUSFS_CONFIG_FILE: &str = concatcp!(crate::defs::WORKING_DIR, "susfs_config");
 
 pub fn config_path() -> &'static Path {
-    let p = if crate::defs::is_private_paths_enabled() {
-        "/data/adb/ko/susfs_config"
-    } else {
-        "/data/adb/ksu/susfs_config"
-    };
-    Path::new(p)
+    Path::new(SUSFS_CONFIG_FILE)
 }
 
 pub fn write_binary(config: &HashMap<String, String>) -> Vec<u8> {

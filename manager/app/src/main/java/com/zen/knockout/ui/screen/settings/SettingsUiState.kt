@@ -68,9 +68,6 @@ data class SettingsUiState(
     val stealthStatus: String = "",
     val isStealthEnabled: Boolean = false,
 
-    // Private paths
-    val isPrivatePathsEnabled: Boolean = false,
-
     // SU Log
     val sulogStatus: String = "",
     val isSulogEnabled: Boolean = false,
@@ -253,7 +250,6 @@ data class SettingsScreenActions(
     val onSetAvcSpoofEnabled: (Boolean) -> Unit,
     val onSetMountHideEnabled: (Boolean) -> Unit,
     val onSetStealthEnabled: (Boolean) -> Unit,
-    val onSetPrivatePathsEnabled: (Boolean) -> Unit,
     val onSetSulogEnabled: (Boolean) -> Unit,
     val onSetAdbRootEnabled: (Boolean) -> Unit,
     val onSetShellSuAdbOnlyEnabled: (Boolean) -> Unit,

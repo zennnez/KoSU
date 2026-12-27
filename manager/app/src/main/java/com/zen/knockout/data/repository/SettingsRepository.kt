@@ -154,9 +154,6 @@ interface SettingsRepository {
     fun stealthState(): Int
     fun setStealthEnabled(enabled: Boolean): Boolean
 
-    fun isPrivatePathsEnabled(): Boolean
-    fun setPrivatePathsEnabled(enabled: Boolean): Boolean
-
     suspend fun getSulogStatus(): String
     suspend fun getSulogPersistValue(): Long?
     suspend fun getSulogValue(): Long?

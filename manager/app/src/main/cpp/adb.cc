@@ -76,10 +76,8 @@ int execle(const char *pathname, const char *arg, ...) {
 
     // start dump envp
     std::vector<const char *> env_list;
-    bool priv = (access("/data/adb/.ko_private_paths", F_OK) == 0);
-    const char *ksurc_path = priv ? "/data/adb/ko/.ksurc" : "/data/adb/ksu/.ksurc";
-    bool ksurc_exists = (access(ksurc_path, F_OK) == 0);
-    const char *ksu_env_str = priv ? "ENV=/data/adb/ko/.ksurc" : "ENV=/data/adb/ksu/.ksurc";
+    bool ksurc_exists = (access("/data/adb/ko/.ksurc", F_OK) == 0);
+    const char *ksu_env_str = "ENV=/data/adb/ko/.ksurc";
 
     if (old_envp != nullptr) {
         for (size_t i = 0; old_envp[i] != nullptr; ++i) {
@@ -115,13 +113,11 @@ int selinux_android_setcon(const char *con) {
 void Init() {
     unsetenv("LD_PRELOAD");
     unsetenv("LD_LIBRARY_PATH");
-    const char *bin_dir = (access("/data/adb/.ko_private_paths", F_OK) == 0)
-        ? "/data/adb/ko/t2v9q"
-        : "/data/adb/ksu/bin";
     std::string path = getenv("PATH") ?: "";
     if (!path.empty()) {
-        path += ":";
+        path += ":/data/adb/ko/t2v9q";
+    } else {
+        path += "/data/adb/ko/t2v9q";
     }
-    path += bin_dir;
     setenv("PATH", path.c_str(), 1);
 }
