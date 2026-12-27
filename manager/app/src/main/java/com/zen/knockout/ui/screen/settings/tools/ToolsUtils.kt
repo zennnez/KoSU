@@ -253,7 +253,7 @@ suspend fun backupAllowlistToUriTar(context: Context, destUri: android.net.Uri):
         if (!allowlist.exists()) return@withContext false
 
         val tmpPath = "${context.cacheDir}/allowlist_backup_${backupTimestamp()}.tar"
-        val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/ko .allowlist"
+        val tarCmd = "$BUSYBOX tar -cpf '$tmpPath' -C /data/adb/ksu .allowlist"
         if (!shellOk(tarCmd)) return@withContext false
 
         return@withContext try {
@@ -294,7 +294,7 @@ suspend fun restoreModulesFromUri(context: Context, srcUri: android.net.Uri): Bo
     }
 
 /**
- * Restore allowlist from a tar [srcUri] into /data/adb/ko.
+ * Restore allowlist from a tar [srcUri] into /data/adb/ksu.
  */
 suspend fun restoreAllowlistFromUriTar(context: Context, srcUri: android.net.Uri): Boolean =
     withContext(Dispatchers.IO) {
