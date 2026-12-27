@@ -17,7 +17,7 @@ on:
         options:
           - main
           - dev
-        default: main
+        default: dev
       arch:
         description: Target architecture(s) to build
         required: false
